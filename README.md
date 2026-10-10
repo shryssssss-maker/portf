@@ -1,6 +1,6 @@
 # Shreyas Singh — Portfolio
 
-A static, responsive portfolio customized with Shreyas Singh's verified projects, experience, contact links, and supplied résumé. The black-and-white editorial layout is inspired by [anjil.ink](https://anjil.ink/); the Jaipur illustration is original canvas artwork.
+A static, responsive portfolio customized with Shreyas Singh's verified projects, experience, contact links, and supplied résumé. The black-and-white editorial layout; the Jaipur illustration is original canvas artwork.
 
 ## Preview
 
