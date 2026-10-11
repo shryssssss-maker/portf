@@ -12,7 +12,7 @@ No build step is required. The site contains a home page, writing index, two pro
 
 ## Publish
 
-Upload all files and the `posts` directory to a static host, such as GitHub Pages, Netlify, or Vercel. The résumé download is `cv.pdf`. Update `index.html` and the pages in `posts` as new work is completed.
+Upload all files and the posts and resume directories to a static host, such as GitHub Pages, Netlify, or Vercel. The résumé buttons open /resume/, which displays the full résumé using the Google Drive PDF viewer. The supplied cv.pdf remains as a local copy. Update `index.html` and the pages in `posts` as new work is completed.
 
 ## Content notes
 
