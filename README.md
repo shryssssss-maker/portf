@@ -16,6 +16,8 @@ Vercel deploys `main` as a static site at [shrys.fyi](https://shrys.fyi/). The p
 
 When adding a public page, set its absolute `https://shrys.fyi` canonical URL, use the same URL in Open Graph metadata, and add it to `sitemap.xml`. Link to the canonical path from the site. The articles use the same author identifier as the homepage (`https://shrys.fyi/#person`).
 
+Keep the root `llms.txt` guide aligned with the portfolio’s public pages, project source links, and profiles. Each HTML page links to it with `rel="describedby"`.
+
 ## Content notes
 
 Project details come from Shreyas's supplied résumé, public GitHub profile, and LinkedIn posts/screenshots he supplied. JanSamadhan's status is described as recommended for government evaluation, not adopted or deployed by government. The DQN benchmark is scoped to its reported Zipfian simulator workload. The site does not display the phone number from the résumé.

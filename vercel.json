@@ -20,6 +20,12 @@
       "statusCode": 301
     },
     {
+      "source": "/(llm\\.txt/?|llms\\.txt/)",
+      "has": [{ "type": "host", "value": { "inc": ["shrys.fyi", "shreyas-opal.vercel.app"] } }],
+      "destination": "https://shrys.fyi/llms.txt",
+      "statusCode": 301
+    },
+    {
       "source": "/:path(.*)",
       "has": [{ "type": "host", "value": "shreyas-opal.vercel.app" }],
       "destination": "https://shrys.fyi/:path",

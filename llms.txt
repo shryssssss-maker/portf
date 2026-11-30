@@ -1,0 +1,25 @@
+# Shreyas Singh
+
+> Official portfolio of Shreyas Singh, a developer and electronics and communication engineering student at Manipal University Jaipur in Rajasthan, India. His work spans AI, software systems, web development, and civic technology.
+
+## Portfolio
+
+- [Shreyas Singh's portfolio and selected projects](https://shrys.fyi/)
+- [Shreyas Singh's résumé](https://shrys.fyi/resume/)
+
+## Technical writing
+
+- [Writing index](https://shrys.fyi/writing.html)
+- [Teaching a cache to think beyond LRU](https://shrys.fyi/posts/cache-beyond-lru.html)
+- [What building JanSamadhan taught me](https://shrys.fyi/posts/jansamadhan.html)
+
+## Project evidence
+
+- [Adaptive Cache Simulator source and reinforcement learning experiments](https://github.com/shryssssss-maker/cache-simulator)
+- [JanSamadhan source code](https://github.com/shryssssss-maker/ps-crmdev1)
+- [Manipal University Jaipur's JanSamadhan announcement](https://www.linkedin.com/posts/department-of-electrical-engineering-manipal-university-jaipur-564398271_department-of-electrical-engineering-manipal-activity-7450406324875472896-fl0N)
+
+## Public profiles
+
+- [Shreyas Singh on GitHub](https://github.com/shryssssss-maker)
+- [Shreyas Singh on LinkedIn](https://www.linkedin.com/in/shreyas-singh-bbbb20384)
