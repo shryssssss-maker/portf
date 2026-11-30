@@ -5,6 +5,7 @@
 ## Portfolio
 
 - [Shreyas Singh's portfolio and selected projects](https://shrys.fyi/)
+- [Shreyas Singh's project coverage and recognition](https://shrys.fyi/#recognition)
 - [Shreyas Singh's résumé](https://shrys.fyi/resume/)
 
 ## Technical writing
@@ -18,6 +19,17 @@
 - [Adaptive Cache Simulator source and reinforcement learning experiments](https://github.com/shryssssss-maker/cache-simulator)
 - [JanSamadhan source code](https://github.com/shryssssss-maker/ps-crmdev1)
 - [Manipal University Jaipur's JanSamadhan announcement](https://www.linkedin.com/posts/department-of-electrical-engineering-manipal-university-jaipur-564398271_department-of-electrical-engineering-manipal-activity-7450406324875472896-fl0N)
+
+## Coverage and recognition
+
+- [People's Update credits Shreyas Singh among the Claude Impact Lab Bhopal winners](https://peoplesupdate.com/claude-impact-lab-winner-bhopal-ai-hackathon-135939)
+- [People's Samachar print coverage, October 12, 2026, page 14](https://epapers.peoplessamachar.in/epaper/edition/24048/peoples-samachar-epaper-/page/14)
+- [Sarthi event submission and team credits](https://github.com/Vishal4742/bhopal-impact-lab-2026-problem-statements/blob/main/SUBMISSIONS.md#16-sarthi)
+- [Shreyas Singh's Claude Impact Lab post](https://www.linkedin.com/posts/shreyas-singh-bbbb20384_claudecode-anthropic-hackathonwinner-activity-7522965185377206272--Vq1)
+- [Manipal University Jaipur CSE spotlight on EcoAudit and the team](https://www.linkedin.com/posts/dcsemuj_manipaluniversityjaipur-cse-studentinnovation-activity-7516882627472052224-1h7i)
+- [Prakhar Gupta's WeMakeDevs and AWS team post](https://www.linkedin.com/posts/prxmy_no-llm-no-ml-your-localhost3000-your-activity-7515342085747589120-2Zta)
+- [Manipal University Jaipur's JanSamadhan winner announcement on X](https://x.com/Jaipur_Manipal/status/2044447854195015735)
+- [Twig team writeup and Shreyas Singh's design credit on DEV Community](https://dev.to/prxmy/we-built-an-ab-testing-agent-you-can-text-and-taught-it-not-to-overclaim-5fk2)
 
 ## Public profiles
 
