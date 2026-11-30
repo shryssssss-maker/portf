@@ -1,2 +1,158 @@
-(()=>{const b=document.body,t=document.getElementById('theme');if(localStorage.getItem('shreyas-theme')==='dark')b.classList.add('dark');function label(){if(t)t.setAttribute('aria-label',b.classList.contains('dark')?'Switch to light mode':'Switch to dark mode')}label();t?.addEventListener('click',()=>{b.classList.toggle('dark');localStorage.setItem('shreyas-theme',b.classList.contains('dark')?'dark':'light');label();art()});const clock=document.getElementById('clock');if(clock){const tick=()=>clock.textContent='Jaipur '+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());tick();setInterval(tick,30000)}
-function art(){const c=document.getElementById('art');if(!c)return;const z=c.getContext('2d'),w=270,h=153,o=document.createElement('canvas');o.width=w;o.height=h;const g=o.getContext('2d'),grad=g.createLinearGradient(0,0,0,h);grad.addColorStop(0,'#fff');grad.addColorStop(.52,'#d4d4d4');grad.addColorStop(.53,'#aaa');grad.addColorStop(1,'#333');g.fillStyle=grad;g.fillRect(0,0,w,h);g.fillStyle='#a1a1a1';g.beginPath();g.moveTo(0,69);for(let x=0;x<=w;x+=5)g.lineTo(x,68+Math.sin(x*.025)*5+Math.sin(x*.08)*2);g.lineTo(w,97);g.lineTo(0,97);g.fill();g.fillStyle='#464646';g.fillRect(0,88,w,3);g.fillRect(142,57,65,34);g.fillRect(150,53,48,5);g.fillRect(157,46,34,8);g.fillRect(164,40,20,7);g.fillRect(171,32,6,9);for(let i=0;i<5;i++){g.fillStyle='#ccc';g.fillRect(148+i*12,70,5,11);g.fillStyle='#222';g.fillRect(148+i*12,79,5,12)}g.fillStyle='#292929';g.fillRect(0,92,w,5);const rand=(x,y)=>{let n=(x*374761393+y*668265263)>>>0;n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295};for(let y=99;y<h;y++)for(let x=0;x<w;x++){let v=Math.min(255,42+(y-99)*1.4+rand(x,y)*94+Math.sin(x*.11+y*.06)*30);g.fillStyle='rgb('+v+','+v+','+v+')';g.fillRect(x,y,1,1)}g.strokeStyle='#dedede';for(let i=0;i<12;i++){let yy=101+i*4.2;g.beginPath();g.moveTo(0,yy);g.bezierCurveTo(65,yy-12,145,yy+15,270,yy-5);g.stroke()}g.strokeStyle='#191919';for(let i=0;i<18;i++){let y=99+i*3.1,x=rand(i,8)*230;g.beginPath();g.moveTo(x,y);g.lineTo(x+5+rand(i,4)*24,y);g.stroke()}const p=g.getImageData(0,0,w,h).data,m=[[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]],dark=b.classList.contains('dark');z.fillStyle=dark?'#0e0e0e':'#fff';z.fillRect(0,0,540,305);z.fillStyle=dark?'#eee':'#111';for(let y=0;y<h;y++)for(let x=0;x<w;x++){const v=p[(y*w+x)*4];if(v<128+(m[y%4][x%4]-7.5)*11)z.fillRect(x*2,y*2,2,2)}const fade=z.createLinearGradient(0,264,0,305);fade.addColorStop(0,dark?'rgba(14,14,14,0)':'rgba(255,255,255,0)');fade.addColorStop(1,dark?'#0e0e0e':'#fff');z.fillStyle=fade;z.fillRect(0,264,540,41)}art()})();
+(() => {
+  const themeButton = document.getElementById('theme');
+  const clock = document.getElementById('clock');
+  const canvas = document.getElementById('art');
+  const themeKey = 'shreyas-theme';
+  const artworkWidth = 270;
+  const artworkHeight = 153;
+  let skyline;
+
+  try {
+    document.body.classList.toggle('dark', localStorage.getItem(themeKey) === 'dark');
+  } catch {
+    // The controls still work when the browser blocks storage.
+  }
+
+  function updateThemeLabel() {
+    const label = document.body.classList.contains('dark') ? 'Switch to light mode' : 'Switch to dark mode';
+    themeButton.setAttribute('aria-label', label);
+    themeButton.title = label;
+  }
+
+  if (themeButton) {
+    updateThemeLabel();
+    themeButton.addEventListener('click', () => {
+      const dark = document.body.classList.toggle('dark');
+      try {
+        localStorage.setItem(themeKey, dark ? 'dark' : 'light');
+      } catch {
+        // A storage restriction should not interrupt the theme change.
+      }
+      updateThemeLabel();
+      drawSkyline();
+    });
+  }
+
+  if (clock) {
+    const formatter = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false,
+    });
+    const tick = () => { clock.textContent = 'Jaipur ' + formatter.format(new Date()); };
+    tick();
+    setInterval(tick, 30000);
+  }
+
+  function noise(x, y) {
+    let seed = (x * 374761393 + y * 668265263) >>> 0;
+    seed = Math.imul(seed ^ (seed >>> 13), 1274126177);
+    return ((seed ^ (seed >>> 16)) >>> 0) / 4294967295;
+  }
+
+  function createSkyline() {
+    const source = document.createElement('canvas');
+    source.width = artworkWidth;
+    source.height = artworkHeight;
+    const context = source.getContext('2d');
+    if (!context) return null;
+
+    const sky = context.createLinearGradient(0, 0, 0, artworkHeight);
+    sky.addColorStop(0, '#fff');
+    sky.addColorStop(.52, '#d4d4d4');
+    sky.addColorStop(.53, '#aaa');
+    sky.addColorStop(1, '#333');
+    context.fillStyle = sky;
+    context.fillRect(0, 0, artworkWidth, artworkHeight);
+
+    context.fillStyle = '#a1a1a1';
+    context.beginPath();
+    context.moveTo(0, 69);
+    for (let x = 0; x <= artworkWidth; x += 5) {
+      context.lineTo(x, 68 + Math.sin(x * .025) * 5 + Math.sin(x * .08) * 2);
+    }
+    context.lineTo(artworkWidth, 97);
+    context.lineTo(0, 97);
+    context.fill();
+
+    context.fillStyle = '#464646';
+    context.fillRect(0, 88, artworkWidth, 3);
+    context.fillRect(142, 57, 65, 34);
+    context.fillRect(150, 53, 48, 5);
+    context.fillRect(157, 46, 34, 8);
+    context.fillRect(164, 40, 20, 7);
+    context.fillRect(171, 32, 6, 9);
+    for (let i = 0; i < 5; i++) {
+      context.fillStyle = '#ccc';
+      context.fillRect(148 + i * 12, 70, 5, 11);
+      context.fillStyle = '#222';
+      context.fillRect(148 + i * 12, 79, 5, 12);
+    }
+    context.fillStyle = '#292929';
+    context.fillRect(0, 92, artworkWidth, 5);
+
+    for (let y = 99; y < artworkHeight; y++) {
+      for (let x = 0; x < artworkWidth; x++) {
+        const shade = Math.min(255, 42 + (y - 99) * 1.4 + noise(x, y) * 94 + Math.sin(x * .11 + y * .06) * 30);
+        context.fillStyle = `rgb(${shade},${shade},${shade})`;
+        context.fillRect(x, y, 1, 1);
+      }
+    }
+
+    context.strokeStyle = '#dedede';
+    for (let i = 0; i < 12; i++) {
+      const y = 101 + i * 4.2;
+      context.beginPath();
+      context.moveTo(0, y);
+      context.bezierCurveTo(65, y - 12, 145, y + 15, 270, y - 5);
+      context.stroke();
+    }
+    context.strokeStyle = '#191919';
+    for (let i = 0; i < 18; i++) {
+      const y = 99 + i * 3.1;
+      const x = noise(i, 8) * 230;
+      context.beginPath();
+      context.moveTo(x, y);
+      context.lineTo(x + 5 + noise(i, 4) * 24, y);
+      context.stroke();
+    }
+
+    // Keep the dither pattern for theme switches. Only its colors change.
+    const pixels = context.getImageData(0, 0, artworkWidth, artworkHeight).data;
+    const matrix = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+    const dots = [];
+    for (let y = 0; y < artworkHeight; y++) {
+      for (let x = 0; x < artworkWidth; x++) {
+        const pixel = y * artworkWidth + x;
+        if (pixels[pixel * 4] < 128 + (matrix[y % 4][x % 4] - 7.5) * 11) {
+          dots.push(pixel);
+        }
+      }
+    }
+    return dots;
+  }
+
+  function drawSkyline() {
+    const context = canvas?.getContext('2d');
+    if (!context) return;
+    skyline ??= createSkyline();
+    if (!skyline) return;
+
+    const dark = document.body.classList.contains('dark');
+    const background = dark ? '#0e0e0e' : '#fff';
+    context.fillStyle = background;
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = dark ? '#eee' : '#111';
+    for (const pixel of skyline) {
+      const x = pixel % artworkWidth;
+      const y = Math.floor(pixel / artworkWidth);
+      context.fillRect(x * 2, y * 2, 2, 2);
+    }
+
+    const fade = context.createLinearGradient(0, 264, 0, canvas.height);
+    fade.addColorStop(0, dark ? 'rgba(14,14,14,0)' : 'rgba(255,255,255,0)');
+    fade.addColorStop(1, background);
+    context.fillStyle = fade;
+    context.fillRect(0, 264, canvas.width, canvas.height - 264);
+  }
+
+  drawSkyline();
+})();
