@@ -14,7 +14,7 @@
       "statusCode": 301
     },
     {
-      "source": "/:page(writing\\.html|posts/(?:cache-beyond-lru|jansamadhan)\\.html)/",
+      "source": "/:page(writing\\.html|posts/(?:cache-beyond-lru|jansamadhan|sarthi)\\.html)/",
       "has": [{ "type": "host", "value": { "inc": ["shrys.fyi", "shreyas-opal.vercel.app"] } }],
       "destination": "https://shrys.fyi/:page",
       "statusCode": 301

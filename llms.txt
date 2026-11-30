@@ -11,6 +11,7 @@
 ## Technical writing
 
 - [Writing index](https://shrys.fyi/writing.html)
+- [Designing Sarthi for Bhopal's permit counter](https://shrys.fyi/posts/sarthi.html)
 - [Teaching a cache to think beyond LRU](https://shrys.fyi/posts/cache-beyond-lru.html)
 - [What building JanSamadhan taught me](https://shrys.fyi/posts/jansamadhan.html)
 
