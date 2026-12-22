@@ -34,9 +34,23 @@
 <link rel="stylesheet" href="/style.css">
 <script defer src="/site.js"></script>
 <script defer src="/design/gallery.js"></script>
+<link rel="preload" as="image" href="/design/mascot/letters.webp?v=1">
+<link rel="preload" as="image" href="/design/mascot/body.webp?v=1">
+<script defer src="/design/mascot/mascot.js?v=1"></script>
 <style>
-.design-page{width:min(1096px,100%);margin:auto;padding:0 24px 95px}
-.design-page .nav{height:142px;padding-top:52px}
+/* The hero stops short of the fold, so the first line of the gallery always shows there is more. */
+.stage{position:relative;height:calc(100svh - 92px);min-height:320px;overflow:hidden}
+.stage canvas{display:block;width:100%;height:100%;cursor:crosshair;touch-action:pan-y;opacity:0;transition:opacity .25s}
+.stage.live canvas{opacity:1}
+.stage .nav{position:absolute;z-index:1;inset:0 28px auto;height:auto;padding-top:22px}
+.stage .still{display:none;position:absolute;inset:60px 16px 8px;width:calc(100% - 32px);height:calc(100% - 68px);object-fit:contain}
+.stage.flat canvas,.stage.flat .pause{display:none}
+.stage.flat .still{display:block}
+.dark .stage .still{filter:invert(.93)}
+.stage .pause{position:absolute;right:28px;bottom:10px;width:auto;height:auto;padding:6px 0;color:var(--muted);font:12px 'DM Mono',monospace}
+.stage .pause:hover{color:var(--fg)}
+.stage button:focus-visible{outline:2px solid var(--fg);outline-offset:4px}
+.design-page{width:min(1096px,100%);margin:auto;padding:26px 24px 95px}
 .design-intro h1{font:400 36px/1.14 Newsreader,Georgia,serif;letter-spacing:-1.1px;margin:0 0 12px}
 .design-intro p{color:var(--muted);max-width:520px;margin:0}
 .works{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:64px 32px;margin-top:44px}
@@ -52,13 +66,19 @@
 .work .entry-head time{font:12px/1.4 'DM Mono',monospace;color:var(--muted);white-space:nowrap}
 .work p{color:var(--muted);max-width:520px;margin:6px 0 0;line-height:1.55}
 .work .small-links{font:12px 'DM Mono',monospace;margin-top:10px}
-@media(max-width:700px){.design-page{padding-bottom:70px}.design-page .nav{height:118px;padding-top:66px}.design-intro h1{font-size:29px;letter-spacing:-.5px}.works{grid-template-columns:minmax(0,1fr);gap:52px;margin-top:34px}}
-@media(prefers-reduced-motion:reduce){.preview iframe{transition:none}}
+@media(max-width:700px){.design-page{padding-bottom:70px}.stage .nav{inset:0 24px auto}.stage .pause{right:24px}.design-intro h1{font-size:29px;letter-spacing:-.5px}.works{grid-template-columns:minmax(0,1fr);gap:52px;margin-top:34px}}
+@media(prefers-reduced-motion:reduce){.preview iframe,.stage canvas{transition:none}.stage .pause{display:none}}
 </style>
 </head>
 <body><a class="skip" href="#main">Skip to content</a>
-<div class="design-page">
+<div class="stage" id="hero">
 <nav class="nav" aria-label="Main navigation"><a class="brand" href="/">shreyas</a><span><a href="/design/" aria-current="page">design</a><a href="/writing.html">writing</a><button type="button" id="theme" aria-label="Switch theme" title="Switch theme">☼</button></span></nav>
+<canvas id="mascot" role="img" aria-label="SHRYS in giant scribbled letters. A spiky-haired mascot leans on the H, smoking and watching the cursor."></canvas>
+<img class="still" loading="lazy" src="/design/mascot/still.webp?v=1" width="1672" height="941" alt="SHRYS in giant scribbled letters. A spiky-haired mascot leans on the H, smoking.">
+<noscript><style>.stage canvas,.stage .pause{display:none}.stage .still{display:block}</style></noscript>
+<button type="button" class="pause" id="mascot-pause" aria-label="Pause the animation">pause</button>
+</div>
+<div class="design-page">
 <main id="main">
 <header class="design-intro"><h1>Design</h1><p>Web pages I’ve designed and built. Every one opens as a working page.</p></header>
 <div class="works">
