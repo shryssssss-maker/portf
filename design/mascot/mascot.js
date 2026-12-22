@@ -10,7 +10,7 @@ const hero = document.getElementById('hero'), canvas = document.getElementById('
 const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'low-power' });
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const FILES = { letters: [0, 0, 1672, 940], body: [376, 4, 764, 924], arm: [496, 120, 616, 344] };
-const VERSION = 2;
+const VERSION = 3;
 
 const TAU = Math.PI * 2;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -657,7 +657,8 @@ function tick(now) {
   draw();
 }
 function pace() {
-  const go = ready && shown > .08 && !paused && !still.matches; if (go === running) return;
+  // he holds his pose while a new theme spreads over the page, so both halves of the picture line up
+  const go = ready && shown > .08 && !paused && !still.matches && !document.documentElement.classList.contains('theme-spread'); if (go === running) return;
   running = go; cancelAnimationFrame(handle); if (go) { last = performance.now(); slow = 14; handle = requestAnimationFrame(tick); }
 }
 const button = document.getElementById('mascot-pause');
@@ -692,6 +693,7 @@ async function start() {
   const redraw = () => { if (!running) { tone = isDark() ? 1 : 0; draw(); } };
   new ResizeObserver(() => { layout(); stepLetters(0); draw(); }).observe(canvas);
   new MutationObserver(redraw).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(pace).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   new IntersectionObserver(([e]) => { shown = e.intersectionRatio; pace(); }, { threshold: [0, .08, .1, .3, .59, .61, .8, 1] }).observe(canvas);
   still.addEventListener('change', () => { arrived = -9; pace(); draw(); });
   pace();

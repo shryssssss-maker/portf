@@ -19,9 +19,35 @@
     themeButton.title = label;
   }
 
+  // The new theme opens as a circle from the middle of the icon. Browsers without view
+  // transitions, and visitors who prefer reduced motion, get the plain switch.
+  let spread = null;
+  function spreadFromIcon(change) {
+    const root = document.documentElement;
+    if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return change();
+    root.classList.add('theme-spread');
+    const transition = spread = document.startViewTransition(change);
+    transition.ready.then(() => {
+      // Measured inside the transition: on phones its origin can sit behind the address bar.
+      const icon = getComputedStyle(root, '::view-transition-group(theme-icon)');
+      const page = getComputedStyle(root, '::view-transition');
+      const at = new DOMMatrix(icon.transform);
+      const x = at.e + parseFloat(icon.width) / 2;
+      const y = at.f + parseFloat(icon.height) / 2;
+      const width = parseFloat(page.width);
+      const height = parseFloat(page.height);
+      const reach = Math.hypot(Math.max(x, width - x), Math.max(y, height - y)) + 2;
+      root.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${reach}px at ${x}px ${y}px)`] },
+        { duration: 950, easing: 'cubic-bezier(.5, 0, .35, 1)', fill: 'both', pseudoElement: '::view-transition-new(root)' },
+      );
+    }).catch(() => {}); // skipped, for example by a second click: the theme has still changed
+    transition.finished.finally(() => { if (spread === transition) root.classList.remove('theme-spread'); });
+  }
+
   if (themeButton) {
     updateThemeLabel();
-    themeButton.addEventListener('click', () => {
+    themeButton.addEventListener('click', () => spreadFromIcon(() => {
       const dark = document.body.classList.toggle('dark');
       try {
         localStorage.setItem(themeKey, dark ? 'dark' : 'light');
@@ -30,7 +56,7 @@
       }
       updateThemeLabel();
       drawSkyline();
-    });
+    }));
   }
 
   if (clock) {
