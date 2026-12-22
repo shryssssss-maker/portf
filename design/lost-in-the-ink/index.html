@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lost in the Ink, a living 404 page | Shreyas Singh</title>
+<meta name="description" content="An animated 404 page. A sumi-e ink dragon swims in front of and behind the numerals, sheds ink as it goes and turns toward your cursor. Drawn live in WebGL.">
+<meta name="theme-color" content="#fcf8f2">
+<link rel="canonical" href="https://shrys.fyi/design/lost-in-the-ink/">
+<link rel="describedby" href="/llms.txt">
+<link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
+<link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg">
+
+<meta property="og:title" content="Lost in the Ink, a living 404 page | Shreyas Singh">
+<meta property="og:description" content="An animated 404 page. A sumi-e ink dragon swims in front of and behind the numerals, sheds ink as it goes and turns toward your cursor. Drawn live in WebGL.">
+<meta property="og:url" content="https://shrys.fyi/design/lost-in-the-ink/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Shreyas Singh">
+<meta property="og:image" content="https://shrys.fyi/design/lost-in-the-ink/social.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A black ink-brush dragon weaving through a giant serif 404 on ivory paper.">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Lost in the Ink, a living 404 page | Shreyas Singh">
+<meta name="twitter:description" content="An animated 404 page. A sumi-e ink dragon swims in front of and behind the numerals, sheds ink as it goes and turns toward your cursor. Drawn live in WebGL.">
+<meta name="twitter:image" content="https://shrys.fyi/design/lost-in-the-ink/social.jpg">
+<meta name="twitter:image:alt" content="A black ink-brush dragon weaving through a giant serif 404 on ivory paper.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital@0;1&display=swap">
+<style>
+:root{color-scheme:light;--paper:#fcf8f2;--ink:#141413}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--paper);color:var(--ink);overflow:hidden;font-family:"EB Garamond","Adobe Garamond Pro",Garamond,"Iowan Old Style","Palatino Linotype",serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+h1{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+.note{position:fixed;left:50%;top:84%;transform:translateX(-50%);text-align:center;white-space:nowrap;font-size:var(--f,30px);line-height:1;opacity:0;transition:opacity 1.6s .5s ease}
+.ready .note{opacity:1}
+.note p{margin:0;font-style:italic;font-size:1em;letter-spacing:.045em}
+.note a{display:inline-block;margin-top:.55em;padding:.45em .3em;color:inherit;text-decoration:none;font-size:max(.71em,17px);letter-spacing:.02em}
+.note a span{display:inline-block;padding-bottom:.12em;background:linear-gradient(currentColor,currentColor) 0 100%/100% 1px no-repeat;transition:background-size .5s cubic-bezier(.6,0,.2,1)}
+.note a svg{width:.58em;height:.58em;margin-left:.3em;transition:transform .5s cubic-bezier(.3,0,.1,1)}
+.note a:hover svg{transform:translate(.14em,-.14em)}
+.note a:hover span{animation:redraw .8s cubic-bezier(.6,0,.2,1)}
+.note a:focus-visible{outline:1.5px solid currentColor;outline-offset:2px}
+@keyframes redraw{0%{background-size:100% 1px;background-position:100% 100%}45%{background-size:0 1px;background-position:100% 100%}46%{background-size:0 1px;background-position:0 100%}100%{background-size:100% 1px;background-position:0 100%}}
+@media (prefers-reduced-motion:reduce){.note,.note *{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<main>
+  <h1>404: page not found</h1>
+  <div class="note" id="note">
+    <p>Lost in the ink.</p>
+    <a href="/" target="_top"><span>Return home<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.15" aria-hidden="true"><path d="M1.5 10.5 10.2 1.8M3.6 1.6h6.8v6.8"/></svg></span></a>
+  </div>
+</main>
+
+<!-- ============================ SHADERS ============================ -->
+<script type="x-shader" id="s-common">#version 300 es
+precision highp float;
+precision highp sampler2D;
+uniform vec4 uView;      // scale, offset x, offset y, device px per design px
+uniform vec2 uRes;       // canvas size in device px
+uniform float uTime;
+uniform float uLayer;    // -1 behind the numerals, +1 in front
+uniform sampler2D uNoise;
+float ns(vec2 p){return texture(uNoise,(p+.5)/256.).r;}
+float ns2(vec2 p){return texture(uNoise,(p+.5)/256.).g;}
+float fb(vec2 p){return ns(p)*.5+ns2(p*2.03+7.)*.3+ns(p*4.1+31.)*.2;}
+vec4 clip(vec2 p,float z){vec2 q=p*uView.x+uView.yz;return vec4(q.x/uRes.x*2.-1.,1.-q.y/uRes.y*2.,z,1.);}
+</script>
+
+<!-- the spine lives in a texture: x, y, layer, half-width -->
+<script type="x-shader" id="s-spine">
+uniform sampler2D uSpine;
+uniform float uLen;
+const float SN=512.;
+vec4 spine(float u){float f=clamp(u/uLen,0.,1.)*(SN-1.);float i=min(floor(f),SN-2.);
+  return mix(texelFetch(uSpine,ivec2(int(i),0),0),texelFetch(uSpine,ivec2(int(i)+1,0),0),f-i);}
+vec2 tangw(float u,float h){vec2 d=spine(u-h).xy-spine(u+h).xy;return d/max(length(d),1e-4);}
+vec2 tang(float u){return tangw(u,10.);}
+// dragon's back leans toward the top of the page, tipping to the viewer when it climbs or dives
+vec3 upv(vec2 t){vec3 T=vec3(t,0.),W=normalize(vec3(0.,-1.,.5));return normalize(W-dot(W,T)*T);}
+</script>
+
+<script type="x-shader" id="v-body">
+in vec2 a; // u (0..1), side
+out float vU;out float vV;out float vW;out float vZ;out vec2 vT;
+void main(){float u=a.x*uLen;vec4 s=spine(u);vec2 t=tang(u);vec2 n=vec2(-t.y,t.x);
+  float ext=1.35+7./max(s.w,.8);
+  vU=u;vV=a.y*ext;vW=s.w;vZ=s.z;vT=t;
+  gl_Position=clip(s.xy+n*a.y*ext*s.w,0.);}
+</script>
+<script type="x-shader" id="f-body">
+in float vU;in float vV;in float vW;in float vZ;in vec2 vT;out vec4 o;
+vec3 upv(vec2 t){vec3 T=vec3(t,0.),W=normalize(vec3(0.,-1.,.5));return normalize(W-dot(W,T)*T);}
+void main(){
+  if(vZ*uLayer<-.012||vW<.12)discard;
+  float w=max(vW,.5),px=1./(w*uView.x);             // one device px in v units
+  float sd=sign(vV),av=abs(vV);
+  // ragged silhouette
+  float e=1.+(ns(vec2(vU/9.,sd*17.+40.))-.5)*.20+(ns2(vec2(vU/2.6,sd*31.+9.))-.5)*min(.26,1.9/w);
+  float body=smoothstep(e+px,e-px,av);
+  // surface frame, so markings roll with the animal
+  float c=clamp(vV,-1.,1.);vec3 T=vec3(vT,0.),N=vec3(-vT.y,vT.x,0.);
+  vec3 nrm=N*c+vec3(0.,0.,1.)*sqrt(max(0.,1.-c*c));
+  vec3 U=upv(vT),B=cross(T,U);
+  float phi=atan(dot(nrm,B),dot(nrm,U));            // 0 = spine, pi = belly
+  float lit=dot(nrm,normalize(vec3(-.35,-.75,.55)));
+  // dry brush: long streaks that open where the brush runs out of ink
+  float zone=fb(vec2(vU/75.,3.));
+  float st=ns(vec2(vU/34.,phi*7.+11.))*.55+ns2(vec2(vU/11.,phi*13.+3.))*.45;
+  float skip=ns(vec2(vU/3.1,phi*9.));
+  float edge=smoothstep(.45,1.,av);
+  float dry=st*.72+skip*.2+edge*.27+(zone-.5)*.62+max(lit,0.)*.05-.045;
+  float streak=smoothstep(.70,.76,dry)*step(3.,vW);
+  // scales on the flank, plates on the belly; they surface only here and there
+  vec2 q=vec2(vU/12.5,phi*2.55);
+  float row=floor(q.y);q.x+=mod(row,2.)*.5;
+  vec2 cc=vec2(fract(q.x)-.5,fract(q.y)-.5);
+  float r=length(vec2(cc.x+.34,cc.y)*vec2(1.,1.08));
+  float lw=px*w*1.05/12.5;
+  float arc=smoothstep(lw+.05,.03,abs(r-.62))*smoothstep(2.35,2.,abs(phi));
+  float pl=abs(fract(vU/9.)-.5);
+  float plate=smoothstep(.5-.13,.5-.04,pl)*smoothstep(2.25,2.5,abs(phi));
+  float show=smoothstep(.40,.62,fb(vec2(vU/42.,phi*1.5+60.)))*smoothstep(9.,16.,vW);
+  float mark=max(arc,plate*.9)*show*smoothstep(.98,.8,av)*(.45+.55*skip);
+  float ink=body*(1.-streak)*(1.-mark*.92);
+  // a breath of bare paper around the stroke separates black from black
+  float hw=e+(3.1+2.8*ns(vec2(vU/16.,sd*5.+80.)))/w;
+  float halo=smoothstep(hw+px,hw-px,av)*smoothstep(.5,3.2,vW);
+  float al=max(body,halo);
+  o=vec4(ink,0.,0.,1.)*vec4(1.,1.,1.,al);
+}
+</script>
+
+<!-- hairs, spines and long filaments, all rooted on the spine -->
+<script type="x-shader" id="v-hair">
+in vec2 a;      // t along hair, side
+in vec4 i0;     // u root, angle, length, seed
+in vec4 i1;     // half width, lift, ink(1)/paper(0), curl
+out float vT;out float vS;out float vL;out float vK;out float vZ;out float vA;out float vSeed;out float vHW;out float vBig;
+vec3 cen(float t,vec4 r,bool fil,out float rz){
+  float u=i0.x+t*i0.z;vec4 s=spine(u);vec2 tg=tangw(u,fil?120.:12.);
+  vec2 bend=vec2(0.),m;if(fil){m=(spine(u-130.).xy+spine(u+130.).xy)*.16+(spine(u-65.).xy+spine(u+65.).xy)*.22+s.xy*.24;bend=m-s.xy;s.xy=mix(s.xy,m,smoothstep(0.,.12,t));}vec3 T=vec3(tg,0.);
+  vec3 U=upv(tg),B=cross(T,U);
+  float sway=sin(uTime*(1.1+fract(i0.w*7.)*.9)-t*2.6+i0.w*40.);
+  float ph=i0.y+sway*.10*t;
+  vec3 rad=cos(ph)*U+sin(ph)*B;rz=rad.z;
+  float k=clamp(r.w/20.,0.,1.);
+  float R=mix(r.w,s.w,min(1.,t*1.2))*.88+i1.y*k*pow(max(t,0.),1.35)*(1.+.28*sway)+i1.w*sin(t*5.+i0.w*20.+uTime*.7)*t;
+  R*=mix(1.,.12,smoothstep(-4.,42.,dot(rad.xy,bend)));
+  return vec3(s.xy+rad.xy*R,s.z);}
+void main(){
+  bool fil=i0.z>400.;vec4 r=spine(i0.x);
+  // drop hairs that never touch this layer before doing any work
+  if(r.w<.6||(!fil&&r.z*uLayer<0.&&spine(i0.x+i0.z).z*uLayer<0.)){gl_Position=vec4(2.,2.,2.,1.);return;}
+  float rz,x;float e=a.x>.5?-.05:.05;vec3 p=cen(a.x,r,fil,rz),q=cen(a.x+e,r,fil,x);
+  vec2 d=normalize((q.xy-p.xy)*sign(e)+1e-5);vec2 n=vec2(-d.y,d.x);
+  float tp=pow(max(1.-a.x,0.),.8)*smoothstep(-.02,.14,a.x);
+  float hw=i1.x*tp;float mn=.42/uView.x;
+  vHW=max(hw,mn)*uView.x;vA=min(1.,hw/mn+.25);
+  vA*=smoothstep(.6,5.,r.w)*smoothstep(1.,.93,a.x);
+  if(i1.z<.5)vA*=smoothstep(-.05,.25,rz);
+  vT=a.x;vS=a.y;vL=a.x*i0.z;vK=i1.z;vZ=p.z;vSeed=i0.w;vBig=step(1.7,i1.x);
+  gl_Position=clip(p.xy+n*a.y*(max(hw,mn)+.7/uView.x),0.);}
+</script>
+<script type="x-shader" id="f-hair">
+in float vT;in float vS;in float vL;in float vK;in float vZ;in float vA;in float vSeed;in float vHW;in float vBig;out vec4 o;
+void main(){if(vZ*uLayer<0.)discard;
+  float d=abs(vS)*(vHW+.7);
+  float w=vHW*(1.+(ns(vec2(vL/6.,vSeed*91.+sign(vS)*3.))-.5)*.5*vBig);
+  float al=smoothstep(w+.7,w-.5,d);
+  if(vBig>.5){ // blades: solid, with the brush splitting toward the tip
+    float g=ns(vec2(vL/26.,vS*2.6+vSeed*251.))*.7+ns2(vec2(vL/7.,vS*4.+vSeed*97.))*.3;al*=1.-smoothstep(.60,.70,g+.16*vT);
+  }else{
+    float g=ns(vec2(vL/8.,vS*.7+vSeed*251.))*.65+ns2(vec2(vL/2.6,vS+vSeed*97.))*.35;al*=smoothstep(.08+.34*vT,.22+.34*vT,g);}
+  o=vec4(vK,0.,0.,al*vA);}
+</script>
+
+<!-- free curves built in JS: horns, whiskers, beard, teeth -->
+<script type="x-shader" id="v-curve">
+in vec4 a;  // x, y, side, half width
+in vec3 b;  // length, layer, style (0 ink, 1 ink+halo)
+out float vS;out float vHW;out float vL;out float vZ;out float vH;
+void main(){vS=a.z;vHW=a.w*uView.x;vL=b.x;vZ=b.y;vH=b.z;gl_Position=clip(a.xy,0.);}
+</script>
+<script type="x-shader" id="f-curve">
+in float vS;in float vHW;in float vL;in float vZ;in float vH;out vec4 o;
+void main(){if(vZ*uLayer<0.)discard;
+  float hw=max(vHW,.45),ex=hw+4.*uView.x*vH+1.;float d=abs(vS)*ex;
+  float sd=sign(vS),thick=smoothstep(1.2,3.,vHW/uView.x);
+  float e=hw*(1.+(ns(vec2(vL/9.,sd*13.+vH*9.))-.5)*mix(.75,.30,thick));
+  float ink=smoothstep(e+.6,e-.6,d);
+  if(vH<.5){float g=ns(vec2(vL/13.,vS*.9+5.))*.6+ns2(vec2(vL/4.,vS*1.3+8.))*.4;ink*=smoothstep(.15,.27,g+.1*thick);}
+  // the brush splits along thick strokes
+  float st=ns(vec2(vL/24.,vS*3.4+3.))*.6+ns2(vec2(vL/8.,vS*6.+20.))*.4;
+  float cut=smoothstep(.62,.70,st+.10*abs(vS))*thick*vH;
+  float hx=hw+1.8*uView.x;
+  float halo=smoothstep(hx,hx-1.2,d)*vH*smoothstep(3.,16.,vL);
+  o=vec4(ink*(1.-cut)/max(max(ink,halo),.001)*max(ink,halo),0.,0.,max(ink,halo)*min(1.,vHW/.45+.2));}
+</script>
+
+<!-- the head is real geometry: two lofted forms, inked -->
+<script type="x-shader" id="v-head">
+in vec3 a;in vec3 n;in float part;
+uniform vec3 uO;uniform mat3 uM;uniform float uH;uniform float uJaw;uniform vec3 uZ;uniform float uFat;
+out vec3 vP;out vec3 vN;out float vZ;out float vPart;
+void main(){vec3 p=a,m=n;
+  if(part>.5){vec2 h=vec2(.06,-.08);float c=cos(-uJaw),s=sin(-uJaw);mat2 r=mat2(c,s,-s,c);p.xy=r*(p.xy-h)+h;m.xy=r*m.xy;}
+  vec3 w=uM*(p*uH+m*uFat),nn=normalize(uM*m);
+  vP=a;vN=nn;vPart=part;vZ=a.x<.5?mix(uZ.x,uZ.y,clamp(a.x*2.,0.,1.)):mix(uZ.y,uZ.z,a.x*2.-1.);
+  gl_Position=clip(uO.xy+w.xy,-w.z/600.);}
+</script>
+<script type="x-shader" id="f-head">
+in vec3 vP;in vec3 vN;in float vZ;in float vPart;out vec4 o;uniform float uFat;uniform float uBlink;
+float seg(vec2 p,vec2 a,vec2 b,float w){vec2 d=b-a;float t=clamp(dot(p-a,d)/dot(d,d),0.,1.);return smoothstep(w*mix(1.,.25,t)+.004,w*mix(1.,.25,t)-.003,length(p-a-d*t));}
+void main(){if(vZ*uLayer<0.)discard;
+  vec3 N=normalize(vN);float rimA=clamp(N.z/(fwidth(N.z)+1e-4),0.,1.);if(N.z<=0.)discard;
+  if(uFat>0.){o=vec4(0.,0.,0.,rimA*smoothstep(-.06,.06,vP.x));return;}
+  rimA*=smoothstep(-.27,-.20,vP.x+.05*ns(vec2(vP.y*60.,vP.z*60.)));vec2 p=vP.xy;float az=abs(vP.z);
+  float ang=atan(vP.y-.02,az+.001);
+  float lit=dot(N,normalize(vec3(-.3,-.72,.62)));
+  float g=ns(vec2(p.x*22.,ang*9.+vPart*40.))*.55+ns2(vec2(p.x*60.,ang*17.+9.))*.45;
+  float ink=1.;
+  // brush runs dry over the lit planes
+  float dry=g*.62+max(lit,0.)*.34;
+  ink-=smoothstep(.66,.73,dry)*.96*smoothstep(.02,.35,N.z);
+  if(vPart<.5&&az>.02){
+    float cut=0.;
+    cut=max(cut,seg(p,vec2(.93,.085),vec2(.86,.045),.016));      // nostril
+    cut=max(cut,seg(p,vec2(.80,.085),vec2(.72,.04),.0055));       // snout folds
+    cut=max(cut,seg(p,vec2(.70,.08),vec2(.62,.035),.005));
+    cut=max(cut,seg(p,vec2(.60,.075),vec2(.54,.035),.0045));
+    cut=max(cut,seg(p,vec2(.47,.045),vec2(.33,.012),.0065));       // under-eye
+    cut=max(cut,seg(p,vec2(.17,.00),vec2(.09,-.12),.0075));       // cheek
+    cut=max(cut,seg(p,vec2(.08,.03),vec2(-.01,-.11),.006));
+    cut=max(cut,seg(p,vec2(.95,-.012),vec2(.30,-.030),.007));    // lip
+    ink*=1.-smoothstep(.42,.50,cut*(.55+.6*g));
+    // eye: narrow, slit-pupilled, under a heavy lid
+    vec2 q=p-vec2(.325,.092);float ca=.90,sa=.43;q=vec2(ca*q.x+sa*q.y,-sa*q.x+ca*q.y)/1.32;
+    float lid=mix(.021-.55*q.x*q.x/.08-.10*q.x,-.012,uBlink),low=-.017+q.x*q.x*3.6;
+    float white=smoothstep(-.0015,.0025,min(lid-q.y,q.y-low))*smoothstep(.072,.064,abs(q.x));
+    float rim=smoothstep(1.,.86,length(q/vec2(.105,.050)));
+    ink=max(ink,rim);
+    float iris=smoothstep(1.12,.88,length((q-vec2(.012,.001))/vec2(.0135,.024)));
+    ink=mix(ink,iris,white);
+    // brow line
+    ink*=1.-smoothstep(.4,.6,seg(p,vec2(.40,.112),vec2(.20,.158),.0065));
+  }
+  if(vPart>.5){ink*=1.-seg(p,vec2(.80,-.085),vec2(.25,-.115),.009)*.8;}
+  o=vec4(clamp(ink,0.,1.),0.,0.,rimA);}
+</script>
+
+<!-- droplets -->
+<script type="x-shader" id="v-drop">
+in vec2 a;in vec4 i0;in vec2 i1; // x,y,r,seed | alpha,stretch angle
+out vec2 vQ;out float vR;out float vSeed;out float vA;
+void main(){float r=max(i0.z,.35/uView.x);vQ=a*1.7;vR=r*uView.x;vSeed=i0.w;vA=i1.x;
+  float c=cos(i1.y),s=sin(i1.y);vec2 q=a*1.7*r*vec2(1.18,.88);gl_Position=clip(i0.xy+vec2(c*q.x-s*q.y,s*q.x+c*q.y),0.);}
+</script>
+<script type="x-shader" id="f-drop">
+in vec2 vQ;in float vR;in float vSeed;in float vA;out vec4 o;uniform float uSoft;
+void main(){float d=length(vQ);
+  if(uSoft>.5){o=vec4(exp(-d*d*2.2)*vA*smoothstep(1.7,1.2,d));return;}
+  float an=atan(vQ.y,vQ.x);float e=.86+.34*(ns(vec2(an*2.+vSeed*200.,vSeed*90.))-.5);
+  o=vec4(1.,0.,0.,smoothstep(e+.8/vR,e-.8/vR,d)*vA);}
+</script>
+
+<script type="x-shader" id="v-quad">
+in vec2 a;out vec2 uv;void main(){uv=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}
+</script>
+<!-- numerals -->
+<script type="x-shader" id="f-digits">
+in vec2 uv;out vec4 o;uniform sampler2D uDig;uniform float uReveal;
+void main(){vec4 t=texture(uDig,uv);if(t.g+t.r<.004)discard;
+  float rv=1.;
+  if(uReveal<1.){vec2 p=(uv*uRes-uView.yz)/uView.x;float n=fb(mat2(.8,.6,-.6,.8)*p/34.)*.62+fb(mat2(.6,.8,-.8,.6)*p/8.)*.26+fb(p/2.3)*.12;rv=smoothstep(0.,.07,uReveal*1.3-n-.0002*abs(p.x-836.));}
+  float a=max(t.r,t.g)*rv;o=vec4(t.r*rv/max(a,.001),0.,0.,a);}
+</script>
+<!-- drifting ink dust -->
+<script type="x-shader" id="f-fade">
+in vec2 uv;out vec4 o;uniform sampler2D uTrail;uniform float uDt;
+void main(){vec2 p=uv*uRes/uView.x;
+  vec2 v=vec2(ns(p/70.+uTime*.12)-.5,ns2(p/70.-uTime*.1)-.5);
+  vec2 q=uv-v*uDt*26.*uView.x/uRes;q.y=1.-q.y;
+  float t=texture(uTrail,q).r;
+  o=vec4(max(0.,t*exp(-uDt*.26)-uDt*.012));}
+</script>
+<!-- cold-press paper, painted once -->
+<script type="x-shader" id="f-paper">
+in vec2 uv;layout(location=0) out vec4 o;layout(location=1) out vec4 o1;
+float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float h(vec2 p){return fb(p/5.5)*.55+fb(p/17.+40.)*.45+ns(p/1.7)*.12;}
+// each stipple grain stores how much ink it takes to show it
+float grains(vec2 p,float cell){float m=0.;vec2 g=floor(p/cell);
+  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 c=g+vec2(i,j);float k=hash(c+cell*7.);
+    vec2 q=vec2(hash(c+3.7),hash(c+9.1));float r=(.14+.36*hash(c+5.5)*hash(c+1.3))*cell;
+    m=max(m,(1.-k)*smoothstep(r+.5/uView.x,r-.5/uView.x,length(p-(c+q)*cell)));}
+  return m;}
+void main(){vec2 p=uv*uRes/uView.w;
+  float e=1.1;float a=h(p),b=h(p+vec2(e,e*1.2));
+  float emb=(a-b);float big=fb(p/310.);
+  vec3 c=vec3(.987,.971,.946);c+=emb*.060;c+=(big-.5)*vec3(.008,.010,.014);
+  float fib=smoothstep(.80,.93,ns(vec2(p.x/34.+p.y/60.,p.y/2.3)))*smoothstep(.6,.8,ns2(p/48.));
+  c-=fib*vec3(.014,.018,.024);
+  vec2 q=uv-.5;c-=dot(q,q)*vec3(.010,.013,.020);
+  o=vec4(c,a);
+  vec2 d=(uv*uRes-uView.yz)/uView.x;
+  o1=vec4(grains(d,2.5),grains(d+50.,6.5),fb(d/21.),fb(d/60.));}
+</script>
+<!-- everything meets here: ink density + paper = page -->
+<script type="x-shader" id="f-final">
+in vec2 uv;out vec4 o;uniform sampler2D uInk;uniform sampler2D uPaper;uniform sampler2D uGrain;uniform sampler2D uDig;uniform sampler2D uTrail;uniform float uScuff;
+float bl(vec2 p,vec2 c,vec2 r,float a){vec2 d=p-c;float s=sin(a),k=cos(a);d=vec2(k*d.x+s*d.y,-s*d.x+k*d.y)/r;return exp(-dot(d,d));}
+void main(){vec2 fy=vec2(uv.x,1.-uv.y);
+  vec4 pp=texture(uPaper,fy),gr=texture(uGrain,fy);float d=texture(uInk,fy).r,dg=texture(uDig,uv).r;
+  float t=min(texture(uTrail,fy).r,1.)*(.25+1.3*gr.b);
+  d=clamp(d+(pp.a-.5)*2.2*d*(1.-d),0.,1.);
+  if(dg>.5){
+    // the numerals are scuffed where the dragon keeps brushing past
+    vec2 p=(uv*uRes-uView.yz)/uView.x;
+    float sc=(bl(p,vec2(520.,655.),vec2(20.,46.),.45)+bl(p,vec2(985.,585.),vec2(17.,44.),.35)*.8+bl(p,vec2(1278.,650.),vec2(20.,44.),-.3))*uScuff;
+    float k=1.07-min(t*.45+sc*.46,.66);d*=1.-.9*smoothstep(k-.05,k+.02,gr.r);
+  }else{
+    float a=1.07-min(t*.8,.85),b=1.07-min(t*.22,.4);
+    d=max(d,.93*max(smoothstep(a-.05,a+.02,gr.r),smoothstep(b-.05,b+.02,gr.g)));}
+  vec3 ink=vec3(.070,.068,.066)+(1.-pp.a)*.030+(gr.a-.5)*.020;
+  o=vec4(mix(pp.rgb,ink,d),1.);}
+</script>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('c'),note=$('note');
+const calm=matchMedia('(prefers-reduced-motion: reduce)');
+const TAU=Math.PI*2,clamp=(x,a,b)=>x<a?a:x>b?b:x,mix=(a,b,t)=>a+(b-a)*t,
+  sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+let seed=20404;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+
+/* ---------------------------------------------------------------- numerals
+   Outlines in a 1672 x 941 design space. */
+const FOUR=(g,dx)=>{g.save();g.translate(dx,0);
+  g.moveTo(566,232);g.bezierCurveTo(561,244,558.5,254,558.5,268);g.lineTo(558.5,563);
+  g.bezierCurveTo(584,561,606,558.5,627.5,554);g.lineTo(628.5,578);g.bezierCurveTo(606,576,584,575,558.5,575);
+  g.lineTo(558.5,628);g.bezierCurveTo(559,672,572,699,639,711);
+  g.bezierCurveTo(556,699,470,701,386,718);g.bezierCurveTo(462,697,485,672,485.5,612);
+  g.lineTo(485.5,575);g.bezierCurveTo(430,575,376,578,342,584.5);g.bezierCurveTo(292,594,272,604,243,634);
+  g.bezierCurveTo(262,604,286,574,313,540);g.lineTo(428,400);g.bezierCurveTo(476,341,516,292,566,232);g.closePath();
+  g.moveTo(487,348);g.lineTo(334,537);g.bezierCurveTo(322,552,328,562.5,350,563);g.lineTo(487,563);g.closePath();
+  g.restore()};
+const ZERO=g=>{
+  const ring=(cx,cy,rx,ry,n,lean,dir)=>{for(let i=0;i<=160;i++){const a=dir*i/160*TAU,c=Math.cos(a),s=Math.sin(a),f=v=>Math.sign(v)*Math.abs(v)**(2/n),y=ry*f(s);
+    g[i?'lineTo':'moveTo'](cx+rx*f(c)-y*lean,cy+y)}g.closePath()};
+  ring(842,486,195,236.5,2,.014,1);ring(842.3,486.8,110,229,2.3,0,-1)};
+const drawDigits=g=>{g.beginPath();FOUR(g,0);ZERO(g);FOUR(g,746)};
+
+/* ---------------------------------------------------------------- the dragon's road
+   x, y, layer. Layer crosses zero only over open paper, inside a counter or between numerals. */
+const ROAD=[[690,936,.6],[900,945,.6],[1130,930,.6],[1325,888,.6],[1452,842,.6],[1462,782,.6],[1372,743,.6],[1235,768,.7],[1125,737,.8],
+[1083,655,1],[1128,582,1],[1250,528,1],[1378,495,.8],[1428,436,0],[1388,370,-1],[1270,338,-1],[1150,338,-1],[1062,373,0],[985,440,1],[885,506,.8],
+[806,546,0],[704,543,-1],[604,480,0],[522,444,1],[436,478,0],[362,489,-1],[274,460,-.9],[230,408,-.7],[262,360,-.7],[360,342,-1],[470,347,-1],[602,357,0],
+[712,366,1],[806,352,.8],[872,306,0],[852,246,-1],[790,203,-.8],[700,182,-.6],[618,190,-.8],[588,238,-1],[532,283,-1],[440,272,-.4],[340,247,.2],[222,252,.6],
+[126,288,.6],[86,372,.6],[92,520,.6],[146,666,.6],[258,782,.6],[440,878,.6]];
+const STEP=2;let PX,PY,PZ,PN,PLEN;
+const buildRoad=(map)=>{
+  const w=ROAD.map(([x,y,z])=>{const m=map(x,y);return[m[0],m[1],z]}),n=w.length,X=[],Y=[],Z=[];
+  for(let i=0;i<n;i++){const p=[w[(i+n-1)%n],w[i],w[(i+1)%n],w[(i+2)%n]];
+    const d=(a,b)=>Math.sqrt(Math.hypot(a[0]-b[0],a[1]-b[1]))||1e-3;
+    const t0=0,t1=d(p[0],p[1]),t2=t1+d(p[1],p[2]),t3=t2+d(p[2],p[3]);
+    for(let k=0;k<60;k++){const t=t1+(t2-t1)*k/60,q=j=>{
+        const L=(a,b,ta,tb)=>(a*(tb-t)+b*(t-ta))/(tb-ta);
+        const A1=L(p[0][j],p[1][j],t0,t1),A2=L(p[1][j],p[2][j],t1,t2),A3=L(p[2][j],p[3][j],t2,t3);
+        return L(L(A1,A2,t0,t2),L(A2,A3,t1,t3),t1,t2)};
+      X.push(q(0));Y.push(q(1));Z.push(mix(p[1][2],p[2][2],k/60))}}
+  const m=X.length,S=[0];for(let i=0;i<m;i++){const j=(i+1)%m;S.push(S[i]+Math.hypot(X[j]-X[i],Y[j]-Y[i]))}
+  PLEN=S[m];PN=Math.round(PLEN/STEP);PX=new Float32Array(PN);PY=new Float32Array(PN);PZ=new Float32Array(PN);
+  for(let i=0,k=0;i<PN;i++){const s=i*PLEN/PN;while(S[k+1]<s)k++;const f=(s-S[k])/(S[k+1]-S[k]||1),j=(k+1)%m,k0=k%m;
+    PX[i]=mix(X[k0],X[j],f);PY[i]=mix(Y[k0],Y[j],f);PZ[i]=mix(Z[k0],Z[j],f)}
+  // iron out curvature so the body never kinks
+  for(let r=0;r<10;r++){const a=PX.slice(),b=PY.slice();for(let i=0;i<PN;i++){const g=8,h=(i+PN-g)%PN,j=(i+g)%PN;PX[i]=a[i]*.5+(a[h]+a[j])*.25;PY[i]=b[i]*.5+(b[h]+b[j])*.25}}
+};
+const P=[0,0,0];
+const road=(s,o=P)=>{let f=((s/PLEN)%1+1)%1*PN;const i=Math.floor(f)%PN,j=(i+1)%PN;f-=Math.floor(f);
+  o[0]=mix(PX[i],PX[j],f);o[1]=mix(PY[i],PY[j],f);o[2]=mix(PZ[i],PZ[j],f);return o};
+
+/* ---------------------------------------------------------------- GL */
+const gl=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
+const floatOK=gl&&gl.getExtension('EXT_color_buffer_float');
+if(gl)gl.getExtension('OES_texture_float_linear');
+const src=id=>$(id).textContent;
+const prog=(v,f,spine)=>{const p=gl.createProgram();
+  const C=(t,s)=>{const h=gl.createShader(t);gl.shaderSource(h,s.trim());gl.compileShader(h);
+    if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(v+' '+f+': '+gl.getShaderInfoLog(h));gl.attachShader(p,h)};
+  C(gl.VERTEX_SHADER,src('s-common')+(spine?src('s-spine'):'')+src(v));C(gl.FRAGMENT_SHADER,src('s-common')+src(f));
+  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
+  const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const x=gl.getActiveUniform(p,i).name;u[x]=gl.getUniformLocation(p,x)}
+  return{p,u,a:n=>gl.getAttribLocation(p,n)}};
+const buf=(d,use)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,d,use||gl.STATIC_DRAW);return b};
+const vao=(pr,list)=>{const v=gl.createVertexArray();gl.bindVertexArray(v);
+  for(const[b,stride,attrs]of list){gl.bindBuffer(gl.ARRAY_BUFFER,b);for(const[n,size,off,div]of attrs){const l=pr.a(n);if(l<0)continue;
+    gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,size,gl.FLOAT,false,stride*4,off*4);if(div)gl.vertexAttribDivisor(l,div)}}
+  gl.bindVertexArray(null);return v};
+const tex=(w,h,int,fmt,type,data,flt,wrap)=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
+  gl.texImage2D(gl.TEXTURE_2D,0,int,w,h,0,fmt,type,data);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,flt);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,flt);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wrap);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,wrap);return t};
+const fbo=t=>{const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return f};
+
+/* ---------------------------------------------------------------- anatomy */
+const SN=512,LEN=4700,HEAD=166,NDROP=420;
+// brush pressure along the body, in design px (half width)
+const girth=u=>{const k=u/LEN;
+  let w=mix(17,25,sm(0,520,u));w=mix(w,15.5,sm(700,1500,u));w=mix(w,24,sm(1650,2350,u));w=mix(w,9,sm(2600,3350,u));w=mix(w,1.4,sm(3300,4300,u));
+  return w*(1+.07*Math.sin(u*.013+1)+.05*Math.sin(u*.031))};
+
+const loft=(rows,part,out)=>{const K=26,R=rows.length,pt=(i,k)=>{const[x,t,b,w]=rows[i],a=k/K*TAU,c=Math.cos(a),s=Math.sin(a);
+    const m=(t+b)/2,hh=(t-b)/2,pw=v=>Math.sign(v)*Math.abs(v)**.86;return[x,m+hh*pw(s),w*pw(c)*(s>0?1-.28*s*s:1)]};
+  const V=[];for(let i=0;i<R;i++)for(let k=0;k<=K;k++){const p=pt(i,k%K),a=pt(Math.max(i-1,0),k%K),b=pt(Math.min(i+1,R-1),k%K),c=pt(i,(k+K-1)%K),d=pt(i,(k+1)%K);
+    const e=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],f=[d[0]-c[0],d[1]-c[1],d[2]-c[2]];
+    let n=[e[1]*f[2]-e[2]*f[1],e[2]*f[0]-e[0]*f[2],e[0]*f[1]-e[1]*f[0]];const l=Math.hypot(...n)||1;n=n.map(v=>v/l);
+    if(n[1]*(p[1]-(rows[i][1]+rows[i][2])/2)+n[2]*p[2]<0)n=n.map(v=>-v);V.push([...p,...n,part])}
+  for(let i=0;i<R-1;i++)for(let k=0;k<K;k++){const a=i*(K+1)+k,b=a+K+1;for(const q of[a,b,a+1,a+1,b,b+1])out.push(...V[q])}};
+// resample a coarse profile smoothly
+const refine=(r,n)=>{const o=[],m=r.length-1;for(let i=0;i<=n;i++){const f=i/n*m,k=Math.min(Math.floor(f),m-1),t=f-k,g=j=>r[clamp(j,0,m)];
+  o.push([0,1,2,3].map(c=>{const a=g(k-1)[c],b=g(k)[c],d=g(k+1)[c],e=g(k+2)[c];return .5*(2*b+(d-a)*t+(2*a-5*b+4*d-e)*t*t+(3*b-a-3*d+e)*t*t*t)}))}return o};
+const SKULL=[[-.26,.10,-.13,.115],[-.10,.175,-.165,.155],[.06,.215,-.145,.175],[.18,.225,-.105,.172],[.28,.195,-.075,.152],[.38,.13,-.058,.125],[.50,.098,-.05,.105],[.64,.09,-.045,.095],[.78,.105,-.04,.096],[.89,.13,-.038,.102],[.97,.095,-.04,.08],[1.02,.02,-.02,.02]];
+const JAW=[[-.02,-.06,-.15,.11],[.14,-.075,-.168,.122],[.32,-.075,-.148,.098],[.5,-.066,-.126,.076],[.66,-.06,-.115,.066],[.79,-.052,-.122,.062],[.88,-.035,-.105,.045],[.93,-.05,-.06,.01]];
+
+let R={};
+const setup=()=>{
+  const wn=new Uint8Array(256*256*4);for(let i=0;i<wn.length;i++)wn[i]=rnd()*256;
+  R.noise=tex(256,256,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,wn,gl.LINEAR,gl.REPEAT);
+  R.spineData=new Float32Array(SN*4);
+  R.spine=tex(SN,1,gl.RGBA32F,gl.RGBA,gl.FLOAT,R.spineData,gl.NEAREST,gl.CLAMP_TO_EDGE);
+  R.body=prog('v-body','f-body',1);R.hair=prog('v-hair','f-hair',1);R.curve=prog('v-curve','f-curve');R.head=prog('v-head','f-head');
+  R.drop=prog('v-drop','f-drop');R.dig=prog('v-quad','f-digits');R.fade=prog('v-quad','f-fade');R.pap=prog('v-quad','f-paper');R.fin=prog('v-quad','f-final');
+  const quad=buf(new Float32Array([-1,-1,1,-1,-1,1,1,1]));
+  for(const k of['dig','fade','pap','fin'])R[k].v=vao(R[k],[[quad,2,[['a',2,0]]]]);
+  // body strip, tail to head so nearer coils overlap farther ones
+  const b=[],BN=1100;for(let i=BN;i>=0;i--)b.push(i/BN,-1,i/BN,1);R.body.v=vao(R.body,[[buf(new Float32Array(b)),2,[['a',2,0]]]]);R.body.n=b.length/2;
+  // hairs
+  const strip=n=>{const o=[];for(let i=0;i<=n;i++)o.push(i/n,-1,i/n,1);return new Float32Array(o)};
+  const H=[],add=(...v)=>H.push(...v);
+  const g=()=>(rnd()+rnd()+rnd())/1.5-1;
+  // loose bristles, in tufts, some of them bare paper scratched through the black
+  for(let i=0;i<2500;i++){let u=rnd()**1.12*3900;if(rnd()<.55)u=Math.round(u/92)*92+g()*26;u=Math.max(u,8);const w=girth(u),paper=rnd()<.27;
+    if(paper)add(u,rnd()*TAU,(40+110*rnd())*(.4+w/30),rnd(),.35+rnd()*.7,2+16*rnd()**2,0,2*rnd());
+    else add(u,rnd()*TAU,(45+120*rnd())*(.4+w/30),rnd(),.4+1.0*rnd()**2,6+34*rnd()**2.4,1,5*rnd())}
+  // mane
+  for(let i=0;i<330;i++){const a=g()*1.9;add(rnd()**1.6*120,a,90+190*rnd(),rnd(),.7+1.9*rnd()**2,14+62*rnd()**1.3*(1-.25*Math.abs(a)/1.9),rnd()<.86?1:0,9*rnd())}
+  // dorsal spines
+  for(let u=70;u<3300;u+=15+girth(u)*.32){const w=girth(u);add(u,(rnd()-.5)*.12,w*1.75+10,rnd(),w*.17+.5,w*1.02+5,1,0)}
+  R.hairV=vao(R.hair,[[buf(strip(11)),2,[['a',2,0]]],[buf(new Float32Array(H)),8,[['i0',4,0,1],['i1',4,4,1]]]]);R.hairN=H.length/8;
+  // long filaments that loop away from the body
+  const F=[[260,-.5,900,.11,1.35,92,1,16],[900,.9,1150,.37,1.2,84,1,22],[1500,-1.2,1000,.53,1.0,62,1,18],[2150,.2,1300,.71,1.25,104,1,24],[2700,2.6,1200,.29,1.0,70,1,20],[3150,-.4,1250,.83,.9,88,1,22]];
+  R.filV=vao(R.hair,[[buf(strip(190)),2,[['a',2,0]]],[buf(new Float32Array(F.flat())),8,[['i0',4,0,1],['i1',4,4,1]]]]);R.filN=F.length;
+  // head
+  const m=[];loft(refine(SKULL,40),0,m);loft(refine(JAW,26),1,m);R.head.v=vao(R.head,[[buf(new Float32Array(m)),7,[['a',3,0],['n',3,3],['part',1,6]]]]);R.head.n=m.length/7;
+  R.cData=new Float32Array(7*9000);R.cBuf=buf(R.cData,gl.DYNAMIC_DRAW);R.curve.v=vao(R.curve,[[R.cBuf,7,[['a',4,0],['b',3,4]]]]);
+  R.dData=new Float32Array(6*NDROP);R.dBuf=buf(R.dData,gl.DYNAMIC_DRAW);
+  R.drop.v=vao(R.drop,[[quad,2,[['a',2,0]]],[R.dBuf,6,[['i0',4,0,1],['i1',2,4,1]]]]);
+};
+
+/* ---------------------------------------------------------------- layout */
+let W=0,H=0,S=1,ox=0,oy=0,dpr=1,quality=1,home=0;
+const resize=()=>{
+  const vw=innerWidth,vh=innerHeight;dpr=Math.min(devicePixelRatio||1,2,Math.sqrt(3.4e6/(vw*vh)))*quality;
+  W=Math.max(2,Math.round(vw*dpr));H=Math.max(2,Math.round(vh*dpr));cv.width=W;cv.height=H;
+  const s=Math.min(vw/1225,vh/941);S=s*dpr;
+  const tall=vw/s<1500,cx=tall?813:836;
+  ox=(vw/2-cx*s)*dpr;
+  const slack=vh/s,ky=clamp((slack/2-250)/220,1,2.3);
+  oy=(vh/2-mix(470.5,512,sm(1,1.6,ky))*s)*dpr;
+  const kx=clamp((vw/s/2-(cx-243)-22)/212,.12,1.2);
+  const fs=Math.max(30*s,21);note.style.setProperty('--f',fs+'px');
+  const ty=Math.max(oy/dpr+786*s,oy/dpr+722*s+fs*1.35);note.style.left=ox/dpr+836*s+'px';if(tall)note.style.left=vw/2+'px';note.style.top=ty+'px';
+  const floor=Math.max(0,((ty+fs*3.1)*dpr-oy)/S-868); // keep the lower pass clear of the words
+  buildRoad((x,y)=>{if(x<243)x=243-(243-x)*kx;if(x>1383)x=1383+(x-1383)*clamp(kx*1.1,.3,1.15);
+    if(y<235)y=235-(235-y)*ky;if(y>722)y=722+(y-722)*mix(1,ky,.55)+floor*sm(760,900,y);return[x,y]});
+  // where the head rests in the composition: just left of the first numeral
+  let best=1e9;for(let i=0;i<PN;i++){const d=Math.hypot(PX[i]-mix(440,335,Math.min(1,kx)),PY[i]-258);if(d<best){best=d;home=i*PLEN/PN}}
+  if(!gl)return fallback();
+  for(const k of['ink','paper','grain','digT','t0','t1'])if(R[k])gl.deleteTexture(R[k]);
+  for(const k of['depth'])if(R[k])gl.deleteRenderbuffer(R[k]);
+  for(const k of['inkF','paperF','f0','f1'])if(R[k])gl.deleteFramebuffer(R[k]);
+  const T=(w,h,f16)=>f16&&floatOK?tex(w,h,gl.RGBA16F,gl.RGBA,gl.HALF_FLOAT,null,gl.LINEAR,gl.CLAMP_TO_EDGE):tex(w,h,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,null,gl.LINEAR,gl.CLAMP_TO_EDGE);
+  R.ink=T(W,H);R.inkF=fbo(R.ink);R.depth=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,R.depth);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,W,H);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,R.depth);
+  R.paper=T(W,H);R.paperF=fbo(R.paper);R.grain=T(W,H);gl.bindFramebuffer(gl.FRAMEBUFFER,R.paperF);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.TEXTURE_2D,R.grain,0);
+  R.tw=Math.ceil(W/3);R.th=Math.ceil(H/3);R.t0=T(R.tw,R.th,1);R.t1=T(R.tw,R.th,1);R.f0=fbo(R.t0);R.f1=fbo(R.t1);
+  for(const f of[R.f0,R.f1]){gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}
+  bake();
+};
+// numerals, paper and grain only change with the window
+const bake=()=>{
+  const dc=document.createElement('canvas');dc.width=W;dc.height=H;const g=dc.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,W,H);
+  g.setTransform(S,0,0,S,ox,oy);drawDigits(g);g.lineJoin='round';g.strokeStyle=g.fillStyle='#0f0';g.lineWidth=6;g.stroke();
+  g.setLineDash([]);g.fill('evenodd');
+  // break the pale contour so it reads as a brush lifting, not an outline
+  g.globalCompositeOperation='source-over';seed=7;g.fillStyle='#000';for(let i=0;i<150;i++){g.beginPath();g.ellipse(230+rnd()*1180,225+rnd()*500,2+rnd()*9,2+rnd()*5,rnd()*3,0,TAU);g.fill()}
+  drawDigits(g);g.fillStyle='#ff0';g.fill('evenodd');
+  if(R.digT)gl.deleteTexture(R.digT);R.digT=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,R.digT);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,dc);
+  for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,R.paperF);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);gl.viewport(0,0,W,H);gl.disable(gl.BLEND);use(R.pap);full(R.pap);
+};
+const fallback=(c=cv)=>{const g=c.getContext('2d');if(!g)return;g.fillStyle='#fcf8f2';g.fillRect(0,0,W,H);g.setTransform(S,0,0,S,ox,oy);drawDigits(g);g.fillStyle='#141413';g.fill('evenodd');g.setTransform(1,0,0,1,0,0)};
+
+/* ---------------------------------------------------------------- draw helpers */
+let T=0,layer=0,lenVis=LEN;
+const bindT=(p,n,t,k)=>{if(p.u[n]===undefined)return;gl.activeTexture(gl.TEXTURE0+k);gl.bindTexture(gl.TEXTURE_2D,t);gl.uniform1i(p.u[n],k)};
+const use=p=>{gl.useProgram(p.p);const u=p.u;if(u.uView)gl.uniform4f(u.uView,S,ox,oy,dpr);if(u.uRes)gl.uniform2f(u.uRes,W,H);if(u.uTime)gl.uniform1f(u.uTime,T);
+  if(u.uLayer)gl.uniform1f(u.uLayer,layer);if(u.uLen)gl.uniform1f(u.uLen,LEN);bindT(p,'uNoise',R.noise,0);bindT(p,'uSpine',R.spine,1)};
+const full=p=>{gl.bindVertexArray(p.v);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)};
+
+/* ---------------------------------------------------------------- free curves */
+let cn=0;
+// pts: [x,y,halfwidth,layer]; style 1 = with paper halo
+const curve=(pts,style)=>{const D=R.cData,n=pts.length;let l=0;if((cn+n*2+2)*7>D.length)return;
+  const put=(p,sx,nx,ny,first)=>{const ex=Math.max(p[2],.45/S)+(4*style)+1/S;const o=cn*7;D[o]=p[0]+nx*sx*ex;D[o+1]=p[1]+ny*sx*ex;D[o+2]=sx;D[o+3]=p[2];D[o+4]=l;D[o+5]=p[3];D[o+6]=style;cn++;if(first){D.copyWithin(cn*7,o,o+7);cn++}};
+  for(let i=0;i<n;i++){const a=pts[Math.max(i-1,0)],b=pts[Math.min(i+1,n-1)];let dx=b[0]-a[0],dy=b[1]-a[1];const m=Math.hypot(dx,dy)||1;dx/=m;dy/=m;
+    if(i)l+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
+    put(pts[i],-1,-dy,dx,i===0);put(pts[i],1,-dy,dx,false)}
+  D.copyWithin(cn*7,(cn-1)*7,cn*7);cn++};
+const spl=(c,n)=>{const o=[],m=c.length-1;for(let i=0;i<=n;i++){const f=i/n*m,k=Math.min(Math.floor(f),m-1),t=f-k,g=j=>c[clamp(j,0,m)];
+  o.push([0,1,2].map(q=>{const a=g(k-1)[q],b=g(k)[q],d=g(k+1)[q],e=g(k+2)[q];return .5*(2*b+(d-a)*t+(2*a-5*b+4*d-e)*t*t+(3*b-a-3*d+e)*t*t*t)}))}return o};
+
+/* ---------------------------------------------------------------- state */
+const hd={x:0,y:0,X:[1,0,0],U:[0,0,1],B:[0,1,0],jaw:.15,blink:0,z:[1,1,1],look:0};
+let headS=0,speed=0,surge=0,intro=0,reveal=0,nextBlink=2,nextRoar=9,roar=0,ptr={x:0,y:0,on:0};
+const drops=[];
+const spill=(x,y,vx,vy,r,life)=>{if(drops.length>=NDROP)drops.shift();drops.push({x,y,vx,vy,r,life,age:0,s:Math.random(),a:Math.random()*TAU})};
+const local=(x,y,z)=>{const h=HEAD,{X,U,B}=hd;return[hd.x+h*(x*X[0]+y*U[0]+z*B[0]),hd.y+h*(x*X[1]+y*U[1]+z*B[1])]};
+const jawed=(x,y,z)=>{const c=Math.cos(-hd.jaw),s=Math.sin(-hd.jaw),a=x-.06,b=y+.08;return local(c*a-s*b+.06,s*a+c*b-.08,z)};
+
+const pose=dt=>{
+  const D=R.spineData,q=[0,0,0],r=[0,0,0];
+  // head frame
+  const O=road(headS,[0,0,0]),n=road(headS+HEAD*.8,[0,0,0]),b=road(headS-70,[0,0,0]);
+  let a=Math.atan2(n[1]-O[1],n[0]-O[0]);const back=Math.atan2(O[1]-b[1],O[0]-b[0]);a+=Math.atan2(Math.sin(back-a),Math.cos(back-a))*.36;a+=.07*Math.sin(T*1.55)+.04*Math.sin(T*.73+2);
+  let want=0;if(ptr.on){const dx=ptr.x-O[0],dy=ptr.y-O[1],dd=Math.hypot(dx,dy);let da=Math.atan2(dy,dx)-a;da=Math.atan2(Math.sin(da),Math.cos(da));
+    if(Math.abs(da)<1.7)want=clamp(da,-.3,.3)*sm(620,160,dd)}
+  hd.look+=(want-hd.look)*(1-Math.exp(-dt*2.2));a+=hd.look;
+  const X=[Math.cos(a),Math.sin(a),0],w=[0,-.894,.447],k=w[0]*X[0]+w[1]*X[1];let U=[w[0]-k*X[0],w[1]-k*X[1],w[2]];const l=Math.hypot(...U);U=U.map(v=>v/l);
+  hd.X=X;hd.U=U;hd.B=[X[1]*U[2]-X[2]*U[1],X[2]*U[0]-X[0]*U[2],X[0]*U[1]-X[1]*U[0]];
+  hd.x=O[0]+X[0]*HEAD*.10;hd.y=O[1]+X[1]*HEAD*.10;
+  for(let i=0;i<SN;i++){const u=i/(SN-1)*LEN,s=headS-u;road(s,q);road(s-6,r);let tx=q[0]-r[0],ty=q[1]-r[1];const m=Math.hypot(tx,ty)||1;tx/=m;ty/=m;
+    // travelling wave, tailwards, with a slower breath beneath it
+    const amp=sm(30,420,u)*(5.5+7*sm(2600,4300,u));
+    const w=amp*Math.sin(u*.0125-T*1.55)+amp*.5*Math.sin(u*.0047-T*.8+1.3);
+    let g=girth(u)*(1+.035*Math.sin(T*1.5-u*.004));g*=clamp((lenVis-u)/(lenVis*.22+1),0,1)**.8;
+    const nk=1-sm(0,190,u),st=u*.96;D[i*4]=mix(q[0]-ty*w,O[0]-X[0]*st,nk);D[i*4+1]=mix(q[1]+tx*w,O[1]-X[1]*st,nk);D[i*4+2]=q[2]||1e-3;D[i*4+3]=g}
+  hd.z=[0,.5,1].map(f=>road(headS+HEAD*f,[0,0,0])[2]||1e-3);
+  hd.jaw=.13+.045*Math.sin(T*1.5)+roar*.42;
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,R.spine);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,SN,1,gl.RGBA,gl.FLOAT,D);
+};
+const spineAt=(u,o)=>{const D=R.spineData,f=clamp(u/LEN,0,1)*(SN-1),i=Math.min(Math.floor(f),SN-2),t=f-i;for(let k=0;k<4;k++)o[k]=mix(D[i*4+k],D[i*4+4+k],t);return o};
+
+const curves=()=>{cn=0;const zx=x=>x<0?road(headS+x*HEAD,[0,0,0])[2]||1e-3:x<.5?mix(hd.z[0],hd.z[1],x*2):mix(hd.z[1],hd.z[2],Math.min(1,x*2-1));
+  const put=(c,n,w0,style,J,pw=1)=>curve(spl(c,n).map((p,i)=>{const q=(J?jawed:local)(...p);return[q[0],q[1],w0*HEAD*Math.max(0,1-i/n)**pw*sm(-.18,.16,i/n)+.2,zx(p[0])]}),style);
+  const b=Math.sin(T*1.5),far=hd.B[2]>0?-1:1;
+  for(const sd of[far,-far]){const f=(k,ph)=>.02*Math.sin(T*1.9+ph+sd)*k;
+    // ears / frill
+    put([[-.02,.06,sd*.16],[-.18,.13+f(1,0),sd*.26],[-.36,.12+f(2,.5),sd*.31],[-.52,.16+f(3,1),sd*.30]],16,.040,1,0,.7);
+    put([[-.02,-.04,sd*.16],[-.18,-.06+f(1,2),sd*.25],[-.38,-.10+f(2,2.5),sd*.28]],14,.030,1,0,.8);
+    // horns with a tine
+    put([[.10,.19,sd*.075],[-.06,.33,sd*.12],[-.30,.415,sd*.16],[-.56,.41,sd*.19],[-.80,.47,sd*.22]],26,.036,1,0,.72);
+    put([[-.27,.41,sd*.155],[-.36,.52,sd*.18],[-.50,.60,sd*.20]],12,.022,1,0,.8);
+    // flame brows
+    put([[.26,.18,sd*.12],[.12,.275,sd*.17],[-.04,.30+f(2,3),sd*.21]],12,.022,1,0,.8);
+    put([[.18,.17,sd*.14],[.04,.22,sd*.20],[-.10,.235+f(2,4),sd*.24]],12,.017,1,0,.8);
+    // teeth
+    if(hd.B[2]*sd<.35)continue;
+    put([[.86,-.02,sd*.082],[.862,-.075,sd*.085],[.835,-.125,sd*.082]],7,.019,0,0,.7);
+    for(const x of[.74,.64,.54,.45])put([[x,-.03,sd*.088],[x-.012,-.075,sd*.088]],4,.011,0,0,.7);
+    put([[.80,-.07,sd*.055],[.805,-.02,sd*.06],[.78,.018,sd*.06]],7,.014,0,1,.7);
+    for(const x of[.68,.57,.46])put([[x,-.075,sd*.066],[x-.008,-.035,sd*.07]],4,.009,0,1,.7);
+  }
+  // tongue
+  put([[.2,-.07,0],[.5,-.06,0],[.74,-.045+.02*Math.sin(T*3),0],[.92+roar*.1,-.02+.035*Math.sin(T*3-1),0]],14,.016,0,1,.6);
+  // beard: a long tuft at the chin, a few loose strokes along the jaw
+  for(const[x,l,z,w,p]of[[.88,.22,0,.013,0],[.86,.34,.02,.015,.7],[.83,.27,-.02,.012,1.3],[.80,.38,.01,.014,2.1],[.76,.20,-.03,.010,2.6],[.62,.13,.03,.009,3.3],[.44,.19,.05,.011,4.2],[.36,.12,-.04,.009,5],[.22,.24,.07,.012,5.6]]){const q=Math.sin(T*1.7+p);
+    put([[x,-.10,z],[x-l*.40,-.10-l*.50,z*1.6],[x-l*1.15,-.12-l*.78+.03*q,z*2],[x-l*2.2,-.09-l*(.70+.25*Math.sin(p*3))+.08*q,z*2.5]],14,w,0,1,.85)}
+  // whiskers: leave the muzzle, then stream back along the road in wide loops
+  const q=[0,0,0],r=[0,0,0],q2=[0,0,0];
+  for(const sd of[1,-1]){const st=local(.90,.02,sd*.10),pts=[],Ln=Math.min(sd>0?1050:800,lenVis*.8),N=130,p1=[0,0,0],p2=[0,0,0];
+    const t0=road(headS+HEAD*.95,[0,0,0]);
+    for(let i=0;i<=N;i++){const d=i/N*Ln;road(headS+HEAD*.95-d,q);const c=headS+HEAD*.95-d,wd=100;road(c+wd,q2);road(c-wd,r);road(c+wd/2,p1);road(c-wd/2,p2);
+      const s0=q[0],s1=q[1];for(const j of[0,1])q[j]=q[j]*.24+(p1[j]+p2[j])*.22+(q2[j]+r[j])*.16;let tx=q2[0]-r[0],ty=q2[1]-r[1];const m=Math.hypot(tx,ty)||1;tx/=m;ty/=m;
+      const g=sm(-20,150,d),fl=g*(sd>0?78:-66)+sm(60,Ln,d)*34*Math.sin(d*.0125-T*1.15+sd)+g*10*Math.sin(d*.03-T*2.1);
+      const k=sm(170,0,d),in_=(-ty*Math.sign(fl)*(q[0]-s0)+tx*Math.sign(fl)*(q[1]-s1)),f2=fl*mix(1,.2,sm(-4,42,in_)*sm(40,240,d));const bx=q[0]-ty*f2,by=q[1]+tx*f2;
+      pts.push([bx+(st[0]-t0[0])*k,by+(st[1]-t0[1])*k,1.75*(1-i/N)**.7*(.8+.3*Math.sin(i*.31))+.3,q[2]||1e-3])}
+    curve(pts,0)}
+  gl.bindBuffer(gl.ARRAY_BUFFER,R.cBuf);gl.bufferSubData(gl.ARRAY_BUFFER,0,R.cData,0,cn*7);
+};
+
+const dragon=()=>{
+  use(R.body);gl.bindVertexArray(R.body.v);gl.drawArrays(gl.TRIANGLE_STRIP,0,R.body.n);
+  use(R.hair);gl.bindVertexArray(R.filV);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,382,R.filN);
+  gl.bindVertexArray(R.hairV);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,24,R.hairN);
+  // head: bare-paper silhouette first, then the inked form
+  use(R.head);const u=R.head.u;gl.uniform3f(u.uO,hd.x,hd.y,0);gl.uniformMatrix3fv(u.uM,false,[...hd.X,...hd.U,...hd.B]);gl.uniform1f(u.uH,HEAD);
+  gl.uniform1f(u.uJaw,hd.jaw);gl.uniform3f(u.uZ,...hd.z);gl.uniform1f(u.uBlink,hd.blink);gl.bindVertexArray(R.head.v);
+  gl.uniform1f(u.uFat,3.6);gl.drawArrays(gl.TRIANGLES,0,R.head.n);
+  gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform1f(u.uFat,0);gl.drawArrays(gl.TRIANGLES,0,R.head.n);gl.disable(gl.DEPTH_TEST);
+  use(R.curve);gl.bindVertexArray(R.curve.v);gl.drawArrays(gl.TRIANGLE_STRIP,0,cn);
+};
+
+let flip=0;
+const render=dt=>{
+  pose(dt);curves();
+  gl.viewport(0,0,R.tw,R.th);
+  // dust field: drift, fade, then new ink shed by the passing body
+  const A=flip?R.f0:R.f1,src=flip?R.t1:R.t0,dst=flip?R.t0:R.t1;flip^=1;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,A);gl.disable(gl.BLEND);use(R.fade);gl.uniform1f(R.fade.u.uDt,dt);bindT(R.fade,'uTrail',src,2);full(R.fade);
+  const D=R.dData;let n=0;const sp=[0,0,0,0],sq=[0,0,0,0];
+  for(const pf of shed){if(n>=NDROP)break;D.set([pf[0],pf[1],pf[2],0,pf[3],pf[4]||0],n*6);n++}shed.length=0;
+  gl.enable(gl.BLEND);
+  if(n){gl.bindBuffer(gl.ARRAY_BUFFER,R.dBuf);gl.bufferSubData(gl.ARRAY_BUFFER,0,D,0,n*6);gl.blendFunc(gl.ONE,gl.ONE);use(R.drop);gl.uniform1f(R.drop.u.uSoft,1);gl.bindVertexArray(R.drop.v);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,n)}
+  // ink
+  gl.bindFramebuffer(gl.FRAMEBUFFER,R.inkF);gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  layer=-1;dragon();
+  gl.enable(gl.SCISSOR_TEST);gl.scissor(ox+235*S,H-oy-728*S,1165*S,502*S);use(R.dig);bindT(R.dig,'uDig',R.digT,2);gl.uniform1f(R.dig.u.uReveal,reveal);full(R.dig);gl.disable(gl.SCISSOR_TEST);
+  layer=1;dragon();
+  n=0;for(const d of drops){const k=d.age/d.life;D.set([d.x,d.y,d.r*sm(0,.04,k)*(1-sm(.6,1,k)),d.s,1,d.a],n*6);n++}
+  if(n){gl.bindBuffer(gl.ARRAY_BUFFER,R.dBuf);gl.bufferSubData(gl.ARRAY_BUFFER,0,D,0,n*6);use(R.drop);gl.uniform1f(R.drop.u.uSoft,0);gl.bindVertexArray(R.drop.v);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,n)}
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.BLEND);use(R.fin);bindT(R.fin,'uInk',R.ink,2);bindT(R.fin,'uPaper',R.paper,3);bindT(R.fin,'uDig',R.digT,4);bindT(R.fin,'uTrail',dst,5);bindT(R.fin,'uGrain',R.grain,6);gl.uniform1f(R.fin.u.uScuff,sm(.7,1,reveal));full(R.fin);
+};
+
+/* ---------------------------------------------------------------- life */
+const shed=[];
+const live=dt=>{
+  T+=dt;reveal=Math.min(1,reveal+dt/1.5);
+  // the first seconds paint the stroke; after that it swims
+  intro+=dt;const cruise=128*(1+.22*Math.sin(T*.37)+.10*Math.sin(T*.91+1));surge*=Math.exp(-dt*.9);
+  const left=home-headS;
+  speed=intro<4.8?Math.max(cruise,left*1.4*sm(0,.9,intro)):mix(speed,cruise+surge,1-Math.exp(-dt*2.5));
+  headS+=speed*dt;lenVis=Math.min(LEN,lenVis+speed*dt);
+  // blink, and now and then open the jaws
+  if(T>nextBlink){hd.blink=1;nextBlink=T+2.5+Math.random()*4.5}hd.blink*=Math.exp(-dt*9);
+  if(T>nextRoar){nextRoar=T+11+Math.random()*10;hd.r=2.4}hd.r=Math.max(0,(hd.r||0)-dt);const rw=hd.r>0?Math.sin(Math.PI*hd.r/2.4)**1.4:0;roar+=(rw-roar)*(1-Math.exp(-dt*7));
+  const q=[0,0,0,0],r=[0,0,0,0];
+  const rate=dt*60*Math.min(2.5,speed/128);
+  for(let i=0;i<5;i++){if(Math.random()>rate)continue;const u=Math.random()**1.2*Math.min(3600,lenVis);spineAt(u,q);if(q[3]<3)continue;spineAt(u+10,r);
+    const tx=q[0]-r[0],ty=q[1]-r[1],m=Math.hypot(tx,ty)||1,sd=Math.random()<.5?-1:1,o=q[3]*(1.0+Math.random()*1.5)*sd;
+    const x=q[0]-ty/m*o,y=q[1]+tx/m*o;shed.push([x,y,16+Math.random()*24,.045*Math.min(1,q[3]/18),Math.atan2(ty,tx)]);
+    if(Math.random()<.20){const v=20+Math.random()*70;spill(x,y,-ty/m*sd*v-tx/m*20,tx/m*sd*v-ty/m*20,Math.random()**3*2.3+.55,4+Math.random()*6)}}
+  for(let j=0;j<4;j++){const u=(.5+.5*Math.sin(T*.11*(1+j*.23)+j*1.9))*3000+250;if(u>lenVis)continue;spineAt(u,q);spineAt(u+12,r);
+    const tx=q[0]-r[0],ty=q[1]-r[1],m=Math.hypot(tx,ty)||1,sd=j%2?1:-1,o=(q[3]+18+44*Math.random()**2)*sd,b=(Math.random()-.5)*90;
+    if(Math.random()<rate)shed.push([q[0]-ty/m*o+tx/m*b,q[1]+tx/m*o+ty/m*b,18+Math.random()*26,.085*sm(-.2,.8,Math.sin(T*.5+j*2.4)),Math.atan2(ty,tx)])}
+  if(roar>.35&&Math.random()<rate*.5){const p=local(.95,-.06,0),a=Math.atan2(hd.X[1],hd.X[0])+(Math.random()-.5)*.6,v=120+Math.random()*220;spill(p[0],p[1],Math.cos(a)*v,Math.sin(a)*v,Math.random()**3*2.6+.5,3+Math.random()*4);
+    shed.push([p[0]+Math.cos(a)*50,p[1]+Math.sin(a)*50,26,.05,a])}
+  for(let i=drops.length;i--;){const d=drops[i];d.age+=dt;if(d.age>d.life){drops.splice(i,1);continue}const k=Math.exp(-dt*3.4);d.x+=d.vx*dt;d.y+=d.vy*dt;d.vx*=k;d.vy*=k}
+};
+const toDesign=e=>[(e.clientX*dpr-ox)/S,(e.clientY*dpr-oy)/S];
+addEventListener('pointermove',e=>{[ptr.x,ptr.y]=toDesign(e);ptr.on=1},{passive:true});
+document.addEventListener('pointerleave',()=>ptr.on=0);
+addEventListener('pointerdown',e=>{if(calm.matches||e.target.closest('a'))return;const[x,y]=toDesign(e);surge=Math.min(420,surge+260);
+  for(let i=0;i<34;i++){const a=Math.random()*TAU,v=Math.random()**2*430;spill(x,y,Math.cos(a)*v,Math.sin(a)*v,Math.random()**3*(v<90?8:3.6)+.6,3.5+Math.random()*4.5)}
+  shed.push([x,y,58,.42,0],[x+18,y-10,34,.3,0])});
+
+/* ---------------------------------------------------------------- loop */
+let last=0,slow=0,raf=0,dead=false;
+const start=()=>{headS=home-LEN*.93;lenVis=60;reveal=0;intro=0};
+const still=()=>{headS=home;lenVis=LEN;reveal=1;T=2.2;for(let i=0;i<45;i++){live(.04);headS=home;render(.04)}};
+const frame=t=>{raf=0;if(dead)return;const raw=(t-last)/1000;last=t;const dt=clamp(raw,.001,.04);
+  // step resolution down on machines that cannot keep up
+  if(T>4&&raw<.12){slow=Math.max(0,slow+(raw>.027?1:-1.5));if(slow>110&&quality>.55){quality*=.82;slow=0;resize()}}
+  live(dt);render(dt);raf=requestAnimationFrame(frame)};
+const go=()=>{cancelAnimationFrame(raf);if(calm.matches)still();else{last=performance.now();raf=requestAnimationFrame(frame)}};
+if(gl)try{setup();resize();start();go()}catch(e){console.error(e);dead=true;const n=cv.cloneNode();cv.replaceWith(n);fallback(n)}
+else resize();
+document.documentElement.classList.add('ready');
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(dead)return;const f=PLEN?(headS-home):0;resize();headS=home+f;if(gl&&calm.matches)still()},80)});
+calm.addEventListener('change',()=>gl&&go());
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();dead=true;cancelAnimationFrame(raf)});
+cv.addEventListener('webglcontextrestored',()=>{R={};dead=false;setup();resize();go()});
+}
+</script>
+</body>
+</html>

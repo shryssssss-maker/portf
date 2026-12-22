@@ -1,4 +1,5 @@
-// Runs each design inside its preview while it is on screen. The still image underneath
+// Runs one design at a time inside its preview: the one scrolled to, or the one being
+// hovered. Several at once would make scrolling stutter. The still image underneath
 // is what phones, slow connections and reduced-motion visitors get.
 (() => {
   const FRAME_WIDTH = 1280;
@@ -27,22 +28,37 @@
     preview.querySelector('iframe')?.remove();
   }
 
-  const visible = new Set();
-  const update = (preview) => (visible.has(preview) && canRun() ? start(preview) : stop(preview));
+  const shown = new Map(); // preview -> how much of it is on screen, 0 to 1
+  let active = null;
 
-  // Start when half of a preview is showing, stop once it has scrolled away.
+  function run(preview) {
+    if (preview === active) return;
+    if (active) stop(active);
+    active = preview;
+    if (active) start(active);
+  }
+
+  // Keep the current design while at least half of it shows, then hand over to the most
+  // visible one. With no successor it stays until it has scrolled away.
+  function choose() {
+    if (!canRun()) return run(null);
+    if (shown.get(active) >= .5) return;
+    const [next] = previews
+      .filter((preview) => shown.get(preview) >= .5)
+      .sort((a, b) => shown.get(b) - shown.get(a));
+    run(next ?? (shown.get(active) > 0 ? active : null));
+  }
+
   const observer = new IntersectionObserver((entries) => {
-    for (const { target, intersectionRatio } of entries) {
-      if (intersectionRatio >= .5) visible.add(target);
-      else if (intersectionRatio === 0) visible.delete(target);
-      update(target);
-    }
-  }, { threshold: [0, .5] });
+    for (const { target, intersectionRatio } of entries) shown.set(target, intersectionRatio);
+    choose();
+  }, { threshold: [0, .25, .5, .75, 1] });
   const resizer = new ResizeObserver((entries) => entries.forEach(({ target }) => fit(target)));
 
   for (const preview of previews) {
     observer.observe(preview);
     resizer.observe(preview);
+    preview.addEventListener('pointerenter', () => canRun() && run(preview));
   }
-  for (const query of [roomy, calm]) query.addEventListener('change', () => previews.forEach(update));
+  for (const query of [roomy, calm]) query.addEventListener('change', choose);
 })();
