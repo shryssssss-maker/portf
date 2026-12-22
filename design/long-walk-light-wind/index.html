@@ -35,7 +35,8 @@
 /* One daylight palette in every theme: the sky is the page. */
 :root { color-scheme: light; --sky: #5b96c4; --ink: #0f1c28; --cloud: #f4f6fa }
 * { box-sizing: border-box; min-width: 0 }
-html { background: var(--sky); scroll-behavior: smooth }
+html { background: var(--sky); scroll-behavior: smooth; scrollbar-width: none }
+html::-webkit-scrollbar { display: none }
 body { margin: 0; color: var(--ink); font: 500 17px/1.65 "Zen Kaku Gothic New", "Hiragino Sans", system-ui, sans-serif; overflow-x: clip }
 #world { position: fixed; inset: 0; width: 100%; height: 100vh; height: 100lvh; display: block; z-index: -1 }
 .flat body { background: linear-gradient(#5b96c4 70%, #dfe6ec 88%, #5d9550 88%) }
