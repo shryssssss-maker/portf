@@ -12,3 +12,10 @@
 @media (prefers-reduced-motion: reduce) {
   body { transition: none; }
 }
+
+/* Theme switch: site.js grows the new theme from the icon, over a still of the old one. */
+.theme-spread body { transition: none; }
+.theme-spread #theme { view-transition-name: theme-icon; }
+::view-transition { pointer-events: none; }
+::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(theme-icon) { display: none; }
