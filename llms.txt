@@ -8,6 +8,11 @@
 - [Shreyas Singh's project coverage and recognition](https://shrys.fyi/#recognition)
 - [Shreyas Singh's résumé](https://shrys.fyi/resume/)
 
+## Web design
+
+- [Design gallery](https://shrys.fyi/design/)
+- [Smoke Break, an animated WebGL 404 page](https://shrys.fyi/design/smoke-break/)
+
 ## Technical writing
 
 - [Writing index](https://shrys.fyi/writing.html)

@@ -10,6 +10,17 @@ Run a local server in this directory and open the address it prints:
 
 No build step is required. The site contains a home page, writing index, two project writeups, a local-time clock, and a saved light/dark preference.
 
+## Add a design
+
+Each piece on `/design/` is a normal page in its own folder.
+
+1. Put the page in `design/<name>/index.html`. Use lowercase letters, numbers and hyphens for the name, and root-relative paths (`/design/<name>/file.js`) for its files.
+2. Add a 1600 × 900 screenshot as `design/<name>/preview.webp`.
+3. In `design/index.html`, copy the `<article class="work">` block to the top of `.works` and change the paths, title, date and text.
+4. Add the page to `sitemap.xml` and `llms.txt`.
+
+On desktop the preview runs the real page in a 1280 × 720 frame while it is on screen. Phones and visitors who prefer reduced motion see the screenshot. For a design hosted elsewhere, link to its URL and leave out `data-live`. Links inside a piece that should leave the preview need `target="_top"`.
+
 ## Publish
 
 Vercel deploys `main` as a static site at [shrys.fyi](https://shrys.fyi/). The production redirects in `vercel.json` move the former Vercel hostname and duplicate page paths to the canonical URLs. The résumé buttons open `/resume/`, which embeds the Google Drive viewer. `cv.pdf` remains available as a standalone copy and is excluded from search indexing.
