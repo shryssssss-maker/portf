@@ -10,7 +10,7 @@ const hero = document.getElementById('hero'), canvas = document.getElementById('
 const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'low-power' });
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const FILES = { letters: [0, 0, 1672, 940], body: [376, 4, 764, 924], arm: [496, 120, 616, 344] };
-const VERSION = 1;
+const VERSION = 2;
 
 const TAU = Math.PI * 2;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -517,11 +517,10 @@ let flick = 0, lift = 0;
 
 /* ------------------------------------------------------------------ view */
 const view = { w: 1, h: 1, px: 1, s: 1, cx: 836, cy: 470, camX: 0, camY: 0, W: 1672, H: 941 };
-let quality = 1;
 function layout() {
   const w = canvas.clientWidth, h = canvas.clientHeight, V = view, top = w < 701 ? 56 : 60;
   if (!w || !h) return;
-  V.px = Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.2e6 / (w * h))) * quality;
+  V.px = Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.2e6 / (w * h)));
   canvas.width = Math.round(w * V.px); canvas.height = Math.round(h * V.px);
   // Wide: the drawing as it is. Tall: SH with him on it, RYS underneath. Whichever comes out larger.
   const room = h - top - 8, wide = Math.min(w / 1700, room / 920), tall = Math.min(w / 786, room / 1590), stack = 790 * 1590 * tall * tall > 1700 * 920 * wide * wide;
@@ -643,15 +642,17 @@ let lastY = scrollY;
 addEventListener('scroll', () => { if (!running) { lastY = scrollY; return; } lift = clamp(lift + (scrollY - lastY) * .012, -1.6, 1.6); lastY = scrollY; scroll = ss(.02, .35, scrollY / view.h); ptr.on = false; wake(); }, { passive: true });
 
 /* ------------------------------------------------------------------ start, stop and pace */
-let running = false, shown = 1, paused = false, handle = 0, last = 0, slow = 0, skip = false;
+let running = false, shown = 1, paused = false, handle = 0, last = 0, slow = 0, skip = false, easy = false, easyAt = 0, wait = 8000;
 function tick(now) {
   handle = requestAnimationFrame(tick);
   // half speed once most of the hero has scrolled away: the previews below need the graphics chip more
   if (shown < .6 && (skip = !skip)) return;
-  const gap = now - last; if (gap < 7.5) return;       // 120 Hz is plenty
+  const gap = now - last; if (gap < (easy ? 29 : 7.5)) return;       // 120 Hz is plenty
   last = now;
-  // too heavy for this machine: draw fewer pixels rather than fewer frames
-  if (shown >= .6 && gap < 250) { slow = mix(slow, gap, .04); if (slow > 24 && quality > .5 && clock - arrived > 1.5) { quality *= .8; slow = 14; layout(); stepLetters(0); } }
+  // Too heavy right now: settle at 30 frames a second and never touch the resolution, because pen lines show every lost pixel.
+  // Full speed gets another try after a while, less often each time it fails.
+  if (easy) { if (now - easyAt > wait) { easy = false; slow = 14; wait = Math.min(wait * 2, 120000); } }
+  else if (shown >= .6 && gap < 250) { slow = mix(slow, gap, .04); if (slow > 24 && clock - arrived > 1.5) { easy = true; easyAt = now; } }
   for (let dt = Math.min(.05, gap / 1000); dt > 1e-4; dt -= 1 / 60) simulate(Math.min(dt, 1 / 60));
   draw();
 }
@@ -695,7 +696,7 @@ async function start() {
   still.addEventListener('change', () => { arrived = -9; pace(); draw(); });
   pace();
 }
-window.mascot = { do: perform, acts: ACTS, pose, view, state: () => ({ running, quality, shown, act: act.name, sleepy, clock, puffs: puffs.length, rings: rings.length }), seek(sec) { for (let i = 0; i < sec * 60; i++) simulate(1 / 60); draw(); }, doze() { awake = clock - 60; } };
+window.mascot = { do: perform, acts: ACTS, pose, view, state: () => ({ running, easy, shown, act: act.name, sleepy, clock, puffs: puffs.length, rings: rings.length }), seek(sec) { for (let i = 0; i < sec * 60; i++) simulate(1 / 60); draw(); }, doze() { awake = clock - 60; } };
 const giveUp = err => { console.warn('The mascot is showing as a still drawing.', err); hero.classList.add('flat'); };
 if (gl) start().catch(giveUp); else giveUp('WebGL2 is not available');
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); ready = false; pace(); hero.classList.add('flat'); });
