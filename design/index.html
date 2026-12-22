@@ -47,6 +47,7 @@
 .preview a:focus-visible{outline:3px solid var(--fg);outline-offset:-3px}
 .preview iframe{position:absolute;left:0;top:0;width:1280px;height:720px;border:0;transform-origin:0 0;opacity:0;transition:opacity .35s}
 .preview iframe.live{opacity:1}
+.preview[data-drift] iframe{pointer-events:none}
 .work h2{font-size:15px;font-weight:600;line-height:1.35;margin:0}
 .work .entry-head time{font:12px/1.4 'DM Mono',monospace;color:var(--muted);white-space:nowrap}
 .work p{color:var(--muted);max-width:520px;margin:6px 0 0;line-height:1.55}
@@ -63,6 +64,13 @@
 <div class="works">
 
 <!-- Newest first. The first piece runs full width; the rest sit two across, and one left over runs full width too. -->
+<article class="work">
+  <div class="preview" data-live="/design/long-walk-light-wind/" data-drift><a href="/design/long-walk-light-wind/"><img src="/design/long-walk-light-wind/preview.webp" width="1600" height="900" alt="A green field under tall, inked white clouds and a blue sky, with the heading “Then it finds the grass”."></a></div>
+  <div class="entry-head"><h2><a href="/design/long-walk-light-wind/">Long Walk, Light Wind ↗</a></h2><time datetime="2026-12">dec 2026</time></div>
+  <p>A slow scroll through the sky, from the jet stream down past ice and cloud to a field of grass. Gusts bend the grass as they cross, and so does your cursor. You can turn on the sound of the wind too.</p>
+  <p class="small-links">WebGL2 · Web Audio · no libraries</p>
+</article>
+
 <article class="work">
   <div class="preview" data-live="/design/lost-in-the-ink/"><a href="/design/lost-in-the-ink/"><img src="/design/lost-in-the-ink/preview.webp" width="1600" height="900" alt="A black ink-brush dragon weaving through a giant serif 404 on ivory paper."></a></div>
   <div class="entry-head"><h2><a href="/design/lost-in-the-ink/">Lost in the Ink ↗</a></h2><time datetime="2026-12">dec 2026</time></div>

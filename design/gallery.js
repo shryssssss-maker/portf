@@ -3,6 +3,8 @@
 // is what phones, slow connections and reduced-motion visitors get.
 (() => {
   const FRAME_WIDTH = 1280;
+  const DRIFT_WAIT = 1500;
+  const DRIFT_TIME = 18000;
   const roomy = matchMedia('(hover: hover) and (min-width: 701px)');
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const previews = [...document.querySelectorAll('.preview[data-live]')];
@@ -13,12 +15,29 @@
     if (frame) frame.style.transform = `scale(${preview.clientWidth / FRAME_WIDTH})`;
   }
 
+  // Scrolls a tall page from top to bottom, then rests there. These frames ignore the
+  // pointer, so the wheel keeps moving the gallery and a click opens the page.
+  function drift(frame) {
+    const view = frame.contentWindow;
+    const began = performance.now();
+    requestAnimationFrame(function step(now) {
+      if (!frame.isConnected) return;
+      const t = Math.min(1, Math.max(0, now - began - DRIFT_WAIT) / DRIFT_TIME);
+      const bottom = view.document.documentElement.scrollHeight - view.innerHeight;
+      view.scrollTo({ top: bottom * t * t * (3 - 2 * t), behavior: 'instant' });
+      if (t < 1) requestAnimationFrame(step);
+    });
+  }
+
   function start(preview) {
     if (preview.querySelector('iframe')) return;
     const frame = document.createElement('iframe');
     frame.title = 'Live preview';
     frame.tabIndex = -1;
-    frame.addEventListener('load', () => frame.classList.add('live'));
+    frame.addEventListener('load', () => {
+      frame.classList.add('live');
+      if ('drift' in preview.dataset) drift(frame);
+    });
     frame.src = preview.dataset.live;
     preview.append(frame);
     fit(preview);
