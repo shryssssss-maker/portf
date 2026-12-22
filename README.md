@@ -19,7 +19,9 @@ Each piece on `/design/` is a normal page in its own folder.
 3. In `design/index.html`, copy the `<article class="work">` block to where it should appear in `.works` and change the paths, title, date and text.
 4. Add the page to `sitemap.xml` and `llms.txt`.
 
-On desktop the preview runs the real page in a 1280 × 720 frame. One runs at a time: the one scrolled to, or the one being hovered. For a page that scrolls, add `data-bottom` next to `data-live`: the preview then shows the bottom of the page and a click opens it from the top. Phones and visitors who prefer reduced motion see the screenshot. For a design hosted elsewhere, link to its URL and leave out `data-live`. Links inside a piece that should leave the preview need `target="_top"`.
+On desktop the preview runs the real page in a 1280 × 720 frame. One runs at a time: the one scrolled to, or the one being hovered. For a page that scrolls, add `data-bottom` next to `data-live`: the preview then shows the bottom of the page and a click opens it from the top. A page that needs time to draw can set `window.previewReady` to a promise, and the still stays up until it resolves. Phones and visitors who prefer reduced motion see the screenshot. For a design hosted elsewhere, link to its URL and leave out `data-live`. Links inside a piece that should leave the preview need `target="_top"`.
+
+Vercel's CDN serves everything, and browsers keep the images and scripts inside each `design/<name>/` folder for a day. When one of those files changes, add or raise a version where it is used (`scene.js?v=2`) so returning visitors get it at once. Below the first row, give images `loading="lazy"`.
 
 ## Publish
 
