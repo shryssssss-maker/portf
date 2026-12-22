@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Long Walk, Light Wind | Shreyas Singh</title>
+<meta name="description" content="An illustrated scroll through the sky. Drift down through the jet stream, ice and cloud to a green field that bends with the wind. Drawn live in WebGL.">
+<meta name="theme-color" content="#5b96c4">
+<link rel="canonical" href="https://shrys.fyi/design/long-walk-light-wind/">
+<link rel="describedby" href="/llms.txt">
+<link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
+<link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg">
+
+<meta property="og:title" content="Long Walk, Light Wind | Shreyas Singh">
+<meta property="og:description" content="An illustrated scroll through the sky. Drift down through the jet stream, ice and cloud to a green field that bends with the wind. Drawn live in WebGL.">
+<meta property="og:url" content="https://shrys.fyi/design/long-walk-light-wind/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Shreyas Singh">
+<meta property="og:image" content="https://shrys.fyi/design/long-walk-light-wind/social.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A green field under tall, inked white clouds and a blue sky, with the heading “Then it finds the grass”.">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Long Walk, Light Wind | Shreyas Singh">
+<meta name="twitter:description" content="An illustrated scroll through the sky. Drift down through the jet stream, ice and cloud to a green field that bends with the wind. Drawn live in WebGL.">
+<meta name="twitter:image" content="https://shrys.fyi/design/long-walk-light-wind/social.jpg">
+<meta name="twitter:image:alt" content="A green field under tall, inked white clouds and a blue sky, with the heading “Then it finds the grass”.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kaisei+Tokumin:wght@400;500&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+<style>
+/* One daylight palette in every theme: the sky is the page. */
+:root { color-scheme: light; --sky: #5b96c4; --ink: #0f1c28; --cloud: #f4f6fa }
+* { box-sizing: border-box; min-width: 0 }
+html { background: var(--sky); scroll-behavior: smooth }
+body { margin: 0; color: var(--ink); font: 500 17px/1.65 "Zen Kaku Gothic New", "Hiragino Sans", system-ui, sans-serif; overflow-x: clip }
+#world { position: fixed; inset: 0; width: 100%; height: 100vh; height: 100lvh; display: block; z-index: -1 }
+.flat body { background: linear-gradient(#5b96c4 70%, #dfe6ec 88%, #5d9550 88%) }
+.flat #world { display: none }
+
+h1, h2, .high { font-family: "Kaisei Tokumin", "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif; font-weight: 400; margin: 0; text-wrap: balance }
+h1 { font-size: clamp(44px, 7.4vw, 104px); line-height: 1.02; letter-spacing: -.025em; color: #fff; max-width: 9ch }
+h2 { font-size: clamp(30px, 3.5vw, 48px); line-height: 1.12; letter-spacing: -.012em; max-width: 13ch }
+p { margin: 0; max-width: 40ch; text-wrap: pretty }
+a { color: inherit }
+
+header, section, footer { padding-inline: max(6vw, 20px) }
+header { position: absolute; inset: 0 0 auto; padding-block: 18px; display: flex; justify-content: flex-end; gap: 8px; z-index: 2 }
+button { font: inherit; font-size: 15px; color: var(--ink); background: none; border: 0; min-height: 44px; padding: 0 12px; cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px }
+button:hover, a:hover { text-decoration-thickness: 2px }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 3px }
+
+#top { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; gap: 28px; padding-bottom: 12vh }
+.air { min-height: 105vh; display: grid; align-content: center; gap: 18px }
+.air .high { font-size: clamp(76px, 13vw, 190px); line-height: .86; letter-spacing: -.04em; color: #fff }
+.air .high small { font-size: .3em; letter-spacing: 0; margin-left: .18em }
+#jet { min-height: 115vh }
+#jet { padding-left: max(58vw, 20px) }
+#ice { min-height: 120vh }
+#cloud { min-height: 125vh; padding-left: max(38vw, 20px) }
+#cloud .high { color: var(--ink) }
+
+footer { min-height: 100vh; min-height: 100lvh; display: flex; flex-direction: column; justify-content: space-between; padding-block: 11vh 20px }
+footer .say { display: grid; gap: 16px }
+footer .high { font-size: clamp(56px, 7vw, 104px); line-height: .9; letter-spacing: -.03em }
+footer .high small { font-size: .4em; letter-spacing: 0; margin-left: .15em }
+footer nav { display: flex; flex-wrap: wrap; gap: 0 26px; align-items: center; font-weight: 700; font-size: 16px }
+footer nav a { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: 5px; text-decoration-thickness: 1px }
+footer nav span { margin-left: auto }
+
+@media (max-width: 760px) {
+  #cloud, #jet { padding-left: 20px }
+  footer { padding-top: 9vh }
+  footer .say { gap: 10px }
+  footer .say p:last-child { font-size: 16px; line-height: 1.5 }
+  footer nav { gap: 0 20px }
+  footer nav span { display: none }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } }
+</style>
+</head>
+<body>
+<canvas id="world" aria-hidden="true"></canvas>
+
+<header>
+  <button id="sound" type="button" aria-pressed="false">Hear the wind</button>
+  <button id="still" type="button">Still the wind</button>
+</header>
+
+<main>
+  <section id="top">
+    <h1>Long walk, light wind</h1>
+    <p>There is nothing to do here. Follow the wind down through the sky until you reach the grass.</p>
+  </section>
+
+  <section id="jet" class="air">
+    <p class="high">10<small>km</small></p>
+    <h2>Fast, and nothing to show for it</h2>
+    <p>The jet stream often passes 150 km/h. There is so little up here for it to move that you would never see it go by.</p>
+  </section>
+
+  <section id="ice" class="air">
+    <p class="high">7<small>km</small></p>
+    <h2>Ice, combed sideways</h2>
+    <p>The thin white strokes are ice crystals falling. Slower air below them drags the ends out into long hair.</p>
+  </section>
+
+  <section id="cloud" class="air">
+    <p class="high">1<small>km</small></p>
+    <h2>Warm air, finally visible</h2>
+    <p>Sun heats the field and the air above it rises. Around this height it has cooled enough to turn into cloud, billowing up from a flat floor.</p>
+  </section>
+</main>
+
+<footer id="grass">
+  <div class="say">
+    <p class="high">0<small>m</small></p>
+    <h2>Then it finds the grass</h2>
+    <p>Near the ground the wind slows and comes in gusts. Each one bends the field as it passes. Japanese has a word for the sight, honami: waves across ripe grain.</p>
+  </div>
+  <nav aria-label="Heights">
+    <a href="#top">Back to the sky</a>
+    <a href="#jet">Jet stream</a>
+    <a href="#ice">Ice</a>
+    <a href="#cloud">Cloud</a>
+    <span>Move across the field to stir it</span>
+  </nav>
+</footer>
+
+<script src="/design/long-walk-light-wind/scene.js"></script>
+<script>
+{
+  const still = document.getElementById('still'), sound = document.getElementById('sound');
+  const label = () => { still.textContent = window.World && World.playing ? 'Still the wind' : 'Let it blow'; };
+  if (!window.World) still.hidden = true;
+  still.addEventListener('click', () => { World.playing = !World.playing; label(); level(); });
+  addEventListener('windchange', label);
+  label();
+
+  // Wind made from filtered noise. Its strength follows the gusts that cross the middle of the field.
+  let ctx, low, high, hiss, out, on = false;
+  const level = () => { if (ctx) out.gain.setTargetAtTime(on && (!window.World || World.playing) ? .5 : 0, ctx.currentTime, .6); };
+  const build = () => {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const len = ctx.sampleRate * 9, buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const d = buf.getChannelData(c); let b = 0;
+      for (let i = 0; i < len; i++) { b = (b + .02 * (Math.random() * 2 - 1)) / 1.02; d[i] = b * 3.2; }
+      const n = ctx.sampleRate >> 1; // cross-fade the ends so the loop has no click
+      for (let i = 0; i < n; i++) d[i] = d[i] * (i / n) + d[len - n + i] * (1 - i / n);
+    }
+    const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true; src.loopEnd = 8.5;
+    out = ctx.createGain(); out.gain.value = 0; out.connect(ctx.destination);
+    low = ctx.createBiquadFilter(); low.type = 'lowpass'; low.frequency.value = 320;
+    high = ctx.createBiquadFilter(); high.type = 'bandpass'; high.frequency.value = 900; high.Q.value = .8;
+    hiss = ctx.createGain(); hiss.gain.value = .3;
+    src.connect(low).connect(out); src.connect(high).connect(hiss).connect(out); src.start();
+  };
+  sound.addEventListener('click', async () => {
+    try {
+      if (!ctx) build();
+      await ctx.resume(); on = !on; level();
+      sound.textContent = on ? 'Hush the wind' : 'Hear the wind'; sound.setAttribute('aria-pressed', on);
+    } catch { sound.textContent = 'Sound is not available here'; sound.disabled = true; }
+  });
+  if (window.World) World.onwind = (g, up) => {
+    if (!on) return;
+    const t = ctx.currentTime, sky = Math.min(1, up / 3);
+    low.frequency.setTargetAtTime(240 + 420 * g + 200 * sky, t, .5);
+    high.frequency.setTargetAtTime(700 + 900 * g + 500 * sky, t, .4);
+    hiss.gain.setTargetAtTime(.25 + 1.9 * g * (1 - sky * .5), t, .4);
+  };
+}
+</script>
+</body>
+</html>

@@ -11,6 +11,7 @@
 ## Web design
 
 - [Design gallery](https://shrys.fyi/design/)
+- [Long Walk, Light Wind, an illustrated WebGL scroll page](https://shrys.fyi/design/long-walk-light-wind/)
 - [Lost in the Ink, an animated WebGL 404 page](https://shrys.fyi/design/lost-in-the-ink/)
 - [Smoke Break, an animated WebGL 404 page](https://shrys.fyi/design/smoke-break/)
 
