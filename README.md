@@ -23,7 +23,7 @@ On desktop the preview runs the real page in a 1280 × 720 frame. One runs at a 
 
 ## Publish
 
-Vercel deploys `main` as a static site at [shrys.fyi](https://shrys.fyi/). The production redirects in `vercel.json` move the former Vercel hostname and duplicate page paths to the canonical URLs. The résumé buttons open `/resume/`, which embeds the Google Drive viewer. `cv.pdf` remains available as a standalone copy and is excluded from search indexing.
+Vercel deploys `main` as a static site at [shrys.fyi](https://shrys.fyi/). The production redirects in `vercel.json` move the former Vercel hostname and duplicate page paths to the canonical URLs. The résumé buttons open `/resume/`, which shows `cv.pdf`, or the image `resume/resume.webp` on phones and in browsers without a PDF viewer. To update the résumé, replace both files. Both are excluded from search indexing.
 
 When adding a public page, set its absolute `https://shrys.fyi` canonical URL, use the same URL in Open Graph metadata, and add it to `sitemap.xml`. Link to the canonical path from the site. The articles use the same author identifier as the homepage (`https://shrys.fyi/#person`).
 
@@ -31,6 +31,6 @@ Keep the root `llms.txt` guide aligned with the portfolio’s public pages, proj
 
 ## Content notes
 
-Project details come from Shreyas's supplied résumé, public GitHub profile, and LinkedIn posts/screenshots he supplied. JanSamadhan's status is described as recommended for government evaluation, not adopted or deployed by government. The DQN benchmark is scoped to its reported Zipfian simulator workload. The site does not display the phone number from the résumé.
+Project details come from Shreyas's supplied résumé, public GitHub profile, and LinkedIn posts/screenshots he supplied. JanSamadhan's status is described as selected for ministry review, not adopted or deployed by government. The DQN benchmark is scoped to its reported Zipfian simulator workload. The phone number appears only in the résumé itself, not in the page text.
 
 The site uses its own HTML, CSS, JavaScript and artwork.
