@@ -19,7 +19,7 @@ Each piece on `/design/` is a normal page in its own folder.
 3. In `design/index.html`, copy the `<article class="work">` block to the top of `.works` and change the paths, title, date and text.
 4. Add the page to `sitemap.xml` and `llms.txt`.
 
-On desktop the preview runs the real page in a 1280 × 720 frame while it is on screen. Phones and visitors who prefer reduced motion see the screenshot. For a design hosted elsewhere, link to its URL and leave out `data-live`. Links inside a piece that should leave the preview need `target="_top"`.
+On desktop the preview runs the real page in a 1280 × 720 frame. One runs at a time: the one scrolled to, or the one being hovered. Phones and visitors who prefer reduced motion see the screenshot. For a design hosted elsewhere, link to its URL and leave out `data-live`. Links inside a piece that should leave the preview need `target="_top"`.
 
 ## Publish
 

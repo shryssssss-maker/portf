@@ -11,6 +11,7 @@
 ## Web design
 
 - [Design gallery](https://shrys.fyi/design/)
+- [Lost in the Ink, an animated WebGL 404 page](https://shrys.fyi/design/lost-in-the-ink/)
 - [Smoke Break, an animated WebGL 404 page](https://shrys.fyi/design/smoke-break/)
 
 ## Technical writing

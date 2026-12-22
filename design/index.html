@@ -40,7 +40,7 @@
 .design-intro h1{font:400 36px/1.14 Newsreader,Georgia,serif;letter-spacing:-1.1px;margin:0 0 12px}
 .design-intro p{color:var(--muted);max-width:520px;margin:0}
 .works{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:64px 32px;margin-top:44px}
-.work:first-child{grid-column:1/-1}
+.work:first-child,.work:last-child:nth-child(even){grid-column:1/-1}
 .preview{position:relative;overflow:hidden;aspect-ratio:16/9;background:var(--icon);margin-bottom:18px}
 .preview a,.preview img{display:block;width:100%;height:100%}
 .preview img{object-fit:cover}
@@ -62,7 +62,14 @@
 <header class="design-intro"><h1>Design</h1><p>Web pages I’ve designed and built. Every one opens as a working page.</p></header>
 <div class="works">
 
-<!-- Newest first. The first piece runs full width; the rest sit two across. -->
+<!-- Newest first. The first piece runs full width; the rest sit two across, and one left over runs full width too. -->
+<article class="work">
+  <div class="preview" data-live="/design/lost-in-the-ink/"><a href="/design/lost-in-the-ink/"><img src="/design/lost-in-the-ink/preview.webp" width="1600" height="900" alt="A black ink-brush dragon weaving through a giant serif 404 on ivory paper."></a></div>
+  <div class="entry-head"><h2><a href="/design/lost-in-the-ink/">Lost in the Ink ↗</a></h2><time datetime="2026-12">dec 2026</time></div>
+  <p>A 404 page with an ink dragon swimming through it. It weaves in front of and behind the numerals, sheds ink as it goes and turns its head toward the cursor. Click to splash ink and hurry it along.</p>
+  <p class="small-links">WebGL2 · no libraries</p>
+</article>
+
 <article class="work">
   <div class="preview" data-live="/design/smoke-break/"><a href="/design/smoke-break/"><img src="/design/smoke-break/preview.webp" width="1600" height="900" alt="A lime-skinned, spiky-haired punk smoking in front of a giant black scribbled 404 on red."></a></div>
   <div class="entry-head"><h2><a href="/design/smoke-break/">Smoke Break ↗</a></h2><time datetime="2026-12">dec 2026</time></div>
