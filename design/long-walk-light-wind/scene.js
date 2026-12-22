@@ -6,7 +6,11 @@
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-  if (!gl) document.documentElement.classList.add('flat');
+  // Inside another page this is a small preview: draw less, and less often.
+  const embedded = window !== window.top;
+  let painted; window.previewReady = new Promise(done => { painted = done; });
+
+  if (!gl) { document.documentElement.classList.add('flat'); painted(); }
   else start();
 
   function start() {
@@ -54,15 +58,15 @@ vec3 field(vec2 p, float lw, float g){
   return c;
 }
 `;
+    const programs = [];
     const mk = (vs, fs) => {
       const p = gl.createProgram();
       [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].forEach(([k, src]) => {
         const s = gl.createShader(k);
         gl.shaderSource(s, HEAD + src); gl.compileShader(s);
-        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) console.error(gl.getShaderInfoLog(s));
         gl.attachShader(p, s);
       });
-      gl.linkProgram(p);
+      gl.linkProgram(p); programs.push(p);
       const u = {};
       return { p, u: n => n in u ? u[n] : (u[n] = gl.getUniformLocation(p, n)) };
     };
@@ -306,15 +310,21 @@ void main(){
 
     const small = Math.min(innerWidth, innerHeight) < 600 || (navigator.hardwareConcurrency || 8) <= 4;
     const MAX = small ? 42000 : 76000;
-    const list = Array.from({ length: MAX }, () => [rand(), 1 / mix(1 / 2.05, 1 / 44, Math.pow(rand(), .58)), rand(), rand()]).sort((a, b) => b[1] - a[1]);
-    const grass = vao(new Float32Array(list.flat()), [4]);
-    let field = list; // the blades in use, still sorted far to near
-    const cut = z => { let a = 0, b = field.length; while (a < b) { const m = a + b >> 1; field[m][1] > z ? a = m + 1 : b = m; } return a; };
+    // Each blade is [place across, distance, two random numbers], sorted far to near.
+    const list = new Float32Array(MAX * 4), depth = new Float32Array(MAX);
+    for (let i = 0; i < MAX; i++) {
+      list[i * 4] = rand(); depth[i] = 1 / mix(1 / 2.05, 1 / 44, Math.pow(rand(), .58));
+      list[i * 4 + 2] = rand(); list[i * 4 + 3] = rand();
+    }
+    depth.sort().reverse(); depth.forEach((z, i) => { list[i * 4 + 1] = z; });
+    const grass = vao(list, [4]);
+    let field = list, count = MAX; // the blades in use
+    const cut = z => { let a = 0, b = count; while (a < b) { const m = a + b >> 1; field[m * 4 + 1] > z ? a = m + 1 : b = m; } return a; };
     let thin = 1; // share of blades drawn, lowered evenly on slow machines
     const plant = share => {
-      thin = share; let k = 0;
-      field = list.filter(() => (k = (k + .6180339887) % 1) < share);
-      gl.bindBuffer(gl.ARRAY_BUFFER, grass.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(field.flat()), gl.STATIC_DRAW);
+      thin = share; field = new Float32Array(MAX * 4); count = 0;
+      for (let i = 0, k = 0; i < MAX; i++) if ((k = (k + .6180339887) % 1) < share) field.set(list.subarray(i * 4, i * 4 + 4), count++ * 4);
+      gl.bindBuffer(gl.ARRAY_BUFFER, grass.b); gl.bufferData(gl.ARRAY_BUFFER, field.subarray(0, count * 4), gl.STATIC_DRAW);
     };
 
     const bushes = Array.from({ length: 46 }, () => [rand(), 30 + 30 * Math.sqrt(rand()), rand(), rand()]).sort((a, b) => b[1] - a[1]);
@@ -350,44 +360,66 @@ void main(){
       ps.sort((a, b) => (b[1] + b[2] * .6) - (a[1] + a[2] * .6));
       const all = [];
       ps.forEach(p => { [-width, 0, width].forEach(o => { const x = p[0] + o; if (x > -p[2] * 1.3 && x < width + p[2] * 1.3) all.push(x, p[1], p[2], p[3], p[3]); }); });
-      return { width, height, n: all.length / 5, ...vao(new Float32Array(all), [4, 1]), tex: null };
+      return { width, height, puffs: all, n: all.length / 5, ...vao(new Float32Array(all), [4, 1]), tex: null };
     };
     // Sized for the widest screens; narrow ones simply see less of the bank at once.
     const main = bank(4.6, 1.5, [[.62, 1.34, .72], [1.25, .92, .5], [1.95, .52, .5], [2.75, .78, .46], [3.35, 1.12, .55], [3.95, .74, .5], [4.4, .95, .5]], 250, .15);
     const back = bank(3.7, 1.0, [[.5, .62, .42], [1.5, .86, .5], [2.3, .50, .5], [3.1, .74, .46]], 130, .10);
+    // Painting a whole bank at once stalls the graphics card, so it is spread over frames.
+    const jobs = [];
     const paint = (b, H) => {
-      const maxT = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), small ? 4096 : 6144), k = Math.min(H, maxT / b.width);
+      const maxT = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), 4096), k = Math.min(H, maxT / b.width);
       const w = Math.round(b.width * k), h = Math.round(b.height * k);
-      if (b.tex) gl.deleteTexture(b.tex);
-      b.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, b.tex);
+      const old = jobs.findIndex(j => j.b === b);
+      if (old >= 0) { const [j] = jobs.splice(old, 1); gl.deleteFramebuffer(j.fb); if (j.tex !== b.tex) gl.deleteTexture(j.tex); }
+      const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
-      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, b.tex, 0);
-      gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST);
-      gl.useProgram(puff.p); gl.uniform2f(puff.u('size'), b.width, b.height); gl.uniform1f(puff.u('px'), Math.max(1.15 / k, .0014));
-      gl.bindVertexArray(b.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, b.n);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      if (!b.tex) b.tex = tex; // the first time, let it build up in view; later, swap when done
+      jobs.push({ b, tex, fb, w, h, k, at: 0 });
+    };
+    let budget = 1e6; // pixels of puff to paint per frame, adjusted to the machine
+    const paintSome = ms => {
+      budget = Math.min(6e6, Math.max(3e5, budget * (ms > 20 ? .7 : 1.15)));
+      let left = budget;
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST); gl.disable(gl.SCISSOR_TEST);
+      while (jobs.length && left > 0) {
+        const j = jobs[0], { b, k } = j, from = j.at;
+        while (j.at < b.n && left > 0) left -= (2.3 * b.puffs[j.at++ * 5 + 2] * k) ** 2;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, j.fb); gl.viewport(0, 0, j.w, j.h);
+        gl.useProgram(puff.p); gl.uniform2f(puff.u('size'), b.width, b.height); gl.uniform1f(puff.u('px'), Math.max(1.15 / k, .0014));
+        gl.bindVertexArray(b.v); gl.bindBuffer(gl.ARRAY_BUFFER, b.b);
+        gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 20, from * 20); gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 20, from * 20 + 16);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, j.at - from);
+        if (j.at < b.n) continue;
+        gl.deleteFramebuffer(j.fb); jobs.shift();
+        if (b.tex !== j.tex) { gl.deleteTexture(b.tex); b.tex = j.tex; }
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     };
 
     const SPOT = [.5, 7.6], SPEED = .2; // where the camera looks (x, z in metres) and how fast it drifts
 
     /* ---------- view ---------- */
     const v = { H: 1, W: 1, A: 1, F: .35, hor: -.2, page: 0, S: 0, max: 0, jet: 0, ice: 0, total: 5 };
-    let scale = Math.min(devicePixelRatio || 1, small ? 1.6 : 1.75), cssH = 1;
+    // A preview is shown at about .8 of its size, so on a normal screen it needs fewer pixels.
+    const full = embedded ? Math.min(1, (devicePixelRatio || 1) * .85) : Math.min(devicePixelRatio || 1, small ? 1.6 : 1.75);
+    let scale = full, cssH = 1, paintedH = 0;
     const resize = () => {
       const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
       const nw = Math.round(w * scale), nh = Math.round(h * scale);
       cssH = h; v.max = document.documentElement.scrollHeight - innerHeight; v.total = v.max / h + 1;
       const at = id => (document.getElementById(id).getBoundingClientRect().top + scrollY) / h;
       v.jet = at('jet'); v.ice = at('ice');
-      if (nw === canvas.width && nh === canvas.height && main.tex) return;
-      const repaint = !main.tex || Math.abs(nh - v.H) / v.H > .08;
+      // The clouds depend on the window, not on the quality level, so changing level never repaints them.
+      if (Math.abs(h - paintedH) > paintedH * .08) { paintedH = h; paint(main, h * full); paint(back, h * full * .8); }
+      if (nw === canvas.width && nh === canvas.height) return;
       canvas.width = nw; canvas.height = nh;
       Object.assign(v, { W: nw, H: nh, A: nw / nh }); v.F = Math.min(.5, Math.max(.35, .205 / v.A));
-      if (repaint) { paint(main, nh); paint(back, nh * .8); }
     };
 
     /* ---------- pointer: a hand through the grass ---------- */
@@ -455,7 +487,7 @@ void main(){
         gl.depthMask(false);
         use(bush, eye); gl.bindVertexArray(bushV.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, bushes.length);
         const a = cut(17), b = cut(11), c = cut(6);
-        blades(eye, 0, a, 1); blades(eye, a, b, 2); blades(eye, b, c, 3); blades(eye, c, field.length, 5);
+        blades(eye, 0, a, 1); blades(eye, a, b, 2); blades(eye, b, c, 3); blades(eye, c, count, 5);
         gl.disable(gl.DEPTH_TEST);
       }
       lines();
@@ -463,27 +495,40 @@ void main(){
       gl.bindVertexArray(null);
     }
 
+    // Steady pace: the wind does not need more than this. Scrolling still draws every frame.
+    const GAP = embedded ? 1000 / 30 : 1000 / 60;
+
     // Keep it smooth: whenever a second of frames runs long, step down one level.
-    const LEVELS = [[9, 1], [1.25, .85], [1, .75], [.85, .6], [.7, .5], [.55, .4]]; // resolution cap, share of blades
-    const full = scale, failed = new Set(); let level = 0, times = [], span = 0, warm = 0;
+    const LEVELS = embedded ? [[9, .5], [.85, .45], [.7, .4], [.55, .3]] : [[9, 1], [1.25, .85], [1, .75], [.85, .6], [.7, .5], [.55, .4]]; // resolution cap, share of blades
+    const failed = new Set(); let level = 0, times = [], span = 0, warm = 0, stalls = 0;
     const setLevel = n => {
       level = Math.min(LEVELS.length - 1, Math.max(0, n)); times = []; span = 0;
       const k = Math.min(full, LEVELS[level][0]); if (LEVELS[level][1] !== thin) plant(LEVELS[level][1]);
       if (k !== scale) { scale = k; resize(); } else if (level && n < LEVELS.length && LEVELS[level][0] >= full) setLevel(n + 1);
     };
     const pace = ms => {
-      if (ms > 700 || document.hidden || warm < 1800) { warm += Math.min(ms, 400); times = []; span = 0; return; }
+      // One long gap is a pause, such as a tab switch. Several in a row mean the machine is swamped.
+      if (document.hidden || ms < 700) stalls = 0;
+      else if (++stalls > 1 && level < LEVELS.length - 1) { stalls = 0; failed.add(level); setLevel(LEVELS.length - 1); return; }
+      if (ms > 700 || document.hidden || jobs.length || warm < 1800) { warm += Math.min(ms, 400); times = []; span = 0; return; }
       times.push(ms); span += ms;
       if (span < 1100 || times.length < 6) return;
       const mid = times.sort((x, y) => x - y)[times.length >> 1];
       times = []; span = 0;
-      if (mid > 25 && level < LEVELS.length - 1) { failed.add(level); setLevel(level + (mid > 75 ? 2 : 1)); }
-      else if (mid < 11 && level && !failed.has(level - 1)) setLevel(level - 1);
+      if (mid > GAP * 1.5 && level < LEVELS.length - 1) { failed.add(level); setLevel(level + (mid > GAP * 4 ? 2 : 1)); }
+      else if (mid < GAP * 1.1 && level && !failed.has(level - 1)) setLevel(level - 1);
     };
 
     function frame(now) {
       requestAnimationFrame(frame);
-      const ms = now - last; last = now; const dt = Math.min(.05, ms / 1000);
+      const ms = now - last;
+      if (ms < GAP - 3 && shown === scrollY && !dirty && !jobs.length) return;
+      last = now;
+      if (jobs.length) {
+        paintSome(ms); dirty = true;
+        if (embedded && jobs.length) return; // the gallery shows a still until this is done
+      }
+      const dt = Math.min(.05, ms / 1000);
       if (playing) {
         T += dt; drifted += SPEED * dt;
         wind += (gustAt(drifted + SPOT[0], SPOT[1], T) - wind) * Math.min(1, dt * 2.2);
@@ -492,6 +537,7 @@ void main(){
       } else if (!dirty && shown === scrollY) return;
       shown = scrollY; dirty = false;
       draw();
+      if (!jobs.length) painted();
       if (World.onwind) World.onwind(wind, v.S);
     }
 
@@ -507,6 +553,16 @@ void main(){
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); document.documentElement.classList.add('flat'); });
     canvas.addEventListener('webglcontextrestored', () => location.reload());
     resize();
-    requestAnimationFrame(frame);
+    if (embedded) plant(LEVELS[0][1]);
+    gl.clearColor(.357, .588, .769, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+
+    // Let the shaders compile in the background before the first frame.
+    const parallel = gl.getExtension('KHR_parallel_shader_compile');
+    (function begin() {
+      if (gl.isContextLost()) return;
+      if (parallel && !programs.every(p => gl.getProgramParameter(p, parallel.COMPLETION_STATUS_KHR))) { setTimeout(begin, 16); return; }
+      programs.forEach(p => { if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(p)); });
+      last = performance.now(); requestAnimationFrame(frame);
+    })();
   }
 }

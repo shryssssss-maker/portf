@@ -3,6 +3,7 @@
 // is what phones, slow connections and reduced-motion visitors get.
 (() => {
   const FRAME_WIDTH = 1280;
+  const SETTLE = 200; // ms without scrolling before a design starts
   const roomy = matchMedia('(hover: hover) and (min-width: 701px)');
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const previews = [...document.querySelectorAll('.preview[data-live]')];
@@ -27,7 +28,8 @@
     frame.tabIndex = -1;
     frame.addEventListener('load', () => {
       if ('bottom' in preview.dataset) showBottom(frame);
-      frame.classList.add('live');
+      // A page can ask for time to finish drawing by exposing a `previewReady` promise.
+      Promise.resolve(frame.contentWindow.previewReady).then(() => frame.classList.add('live'));
     });
     frame.src = preview.dataset.live;
     preview.append(frame);
@@ -45,8 +47,20 @@
     if (preview === active) return;
     if (active) stop(active);
     active = preview;
-    if (active) start(active);
+    settle();
   }
+
+  // Starting a design is the heavy part, so wait until the page has stopped moving.
+  // Closing the last design can freeze the page long enough for the timer to run out mid-scroll,
+  // so give a late scroll event two frames to arrive before starting.
+  let turn = 0;
+  function settle() {
+    const mine = ++turn;
+    if (!active || active.querySelector('iframe')) return;
+    const go = () => { if (mine === turn && active) start(active); };
+    setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(go)), SETTLE);
+  }
+  addEventListener('scroll', settle, { passive: true });
 
   // Keep the current design while at least half of it shows, then hand over to the most
   // visible one. With no successor it stays until it has scrolled away.
