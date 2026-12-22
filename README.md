@@ -27,7 +27,7 @@ Vercel's CDN serves everything, and browsers keep the images and scripts inside 
 
 The hero on `/design/` is drawn live by `design/mascot/mascot.js` from three layers cut out of the original artwork: the letters, him, and his smoking arm. The images store where the ink is, not its colour, so the drawing follows the site theme. `still.webp` is the plain drawing, shown when WebGL isn't available.
 
-To teach him something new, add an entry to `ACTS` in `mascot.js`, then try it from the browser console with `mascot.do('name')`. The hero runs at half speed once most of it has scrolled away, stops when it is out of view, draws fewer pixels on slow machines, and stays still for visitors who prefer reduced motion. After changing `mascot.js` or a layer, raise the `?v=` numbers in `design/index.html` and `VERSION` in `mascot.js`.
+To teach him something new, add an entry to `ACTS` in `mascot.js`, then try it from the browser console with `mascot.do('name')`. The hero runs at half speed once most of it has scrolled away, stops when it is out of view, drops to 30 frames a second on slow machines (never to a lower resolution, which would blur the pen lines), and stays still for visitors who prefer reduced motion. After changing `mascot.js` or a layer, raise the `?v=` numbers in `design/index.html` and `VERSION` in `mascot.js`.
 
 ## Publish
 
