@@ -14,6 +14,18 @@
       "statusCode": 301
     },
     {
+      "source": "/(design|design/index\\.html/?)",
+      "has": [{ "type": "host", "value": { "inc": ["shrys.fyi", "shreyas-opal.vercel.app"] } }],
+      "destination": "https://shrys.fyi/design/",
+      "statusCode": 301
+    },
+    {
+      "source": "/design/:slug([a-z0-9-]+)",
+      "has": [{ "type": "host", "value": { "inc": ["shrys.fyi", "shreyas-opal.vercel.app"] } }],
+      "destination": "https://shrys.fyi/design/:slug/",
+      "statusCode": 301
+    },
+    {
       "source": "/:page(writing\\.html|posts/(?:cache-beyond-lru|jansamadhan|sarthi)\\.html)/",
       "has": [{ "type": "host", "value": { "inc": ["shrys.fyi", "shreyas-opal.vercel.app"] } }],
       "destination": "https://shrys.fyi/:page",
