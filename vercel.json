@@ -46,7 +46,7 @@
   ],
   "headers": [
     {
-      "source": "/cv.pdf(/)?",
+      "source": "/(cv\\.pdf|resume/resume\\.webp)",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
     }
   ]

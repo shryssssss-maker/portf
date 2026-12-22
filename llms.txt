@@ -6,6 +6,7 @@
 
 - [Shreyas Singh's portfolio and selected projects](https://shrys.fyi/)
 - [Shreyas Singh's project coverage and recognition](https://shrys.fyi/#recognition)
+- [Shreyas Singh's open source contributions](https://shrys.fyi/#open-source)
 - [Shreyas Singh's résumé](https://shrys.fyi/resume/)
 
 ## Web design

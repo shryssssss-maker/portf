@@ -40,18 +40,30 @@
 .resume-header h1{font:400 30px/1.2 Newsreader,Georgia,serif;margin:0}
 .resume-header a{color:var(--muted);font:12px 'DM Mono',monospace}
 .resume-viewer{width:100%;height:calc(100dvh - 175px);min-height:550px;border:1px solid var(--icon);background:var(--icon);display:block}
+.resume-sheet{display:block;border:1px solid var(--icon)}
+.resume-sheet img{display:block;width:100%;height:auto}
 .resume-summary{max-width:660px;margin:18px 0 0}
 .resume-summary a{text-decoration:underline;text-underline-offset:3px}
-@media(max-width:600px){.resume-page{padding:0 12px 12px}.resume-page .nav{height:88px;padding-top:28px}.resume-header h1{font-size:27px}.resume-viewer{height:calc(100dvh - 151px);min-height:450px}}
+@media(max-width:600px){.resume-page{padding:0 12px 12px}.resume-page .nav{height:88px;padding-top:28px}.resume-header h1{font-size:27px}}
 </style>
 </head>
 <body><a class="skip" href="#main">Skip to content</a>
 <div class="resume-page">
 <nav class="nav" aria-label="Main navigation"><a class="brand" href="/">shreyas</a><span><a href="/design/">design</a><a href="/writing.html">writing</a><button type="button" id="theme" aria-label="Switch theme" title="Switch theme">☼</button></span></nav>
 <main id="main">
-<div class="resume-header"><h1>Résumé</h1><a href="https://drive.google.com/file/d/1puE60acllPPzYmrixOzNrq7jB3_BeGwI/view" target="_blank" rel="noopener noreferrer">Open in Google Drive ↗</a></div>
-<iframe class="resume-viewer" src="https://drive.google.com/file/d/1puE60acllPPzYmrixOzNrq7jB3_BeGwI/preview" title="Shreyas Singh's full résumé" allow="fullscreen"></iframe>
-<p class="resume-summary">I’m Shreyas Singh, an electronics and communication engineering student at Manipal University Jaipur. I build projects in AI, software systems, and web development. My writeups cover <a href="/posts/cache-beyond-lru.html">reinforcement learning for cache eviction</a> and <a href="/posts/jansamadhan.html">designing civic-tech interfaces for JanSamadhan</a>.</p>
+<div class="resume-header"><h1>Résumé</h1><a href="/cv.pdf">Open PDF ↗</a></div>
+<a class="resume-sheet" id="sheet" href="/cv.pdf"><img src="/resume/resume.webp" width="1571" height="2222" alt="Shreyas Singh’s one-page résumé. Opens the PDF."></a>
+<script>
+// Browsers with a built-in PDF viewer get the document itself, with working links.
+if (navigator.pdfViewerEnabled && matchMedia('(min-width: 701px)').matches) {
+  const viewer = document.createElement('iframe');
+  viewer.className = 'resume-viewer';
+  viewer.title = 'Shreyas Singh’s full résumé';
+  viewer.src = '/cv.pdf#view=FitH&navpanes=0';
+  document.getElementById('sheet').replaceWith(viewer);
+}
+</script>
+<p class="resume-summary">I’m Shreyas Singh, an electronics and communication engineering student at Manipal University Jaipur. I build projects in AI, software systems, and web development, and contribute to <a href="/#open-source">open source</a>. My writeups cover <a href="/posts/sarthi.html">designing Sarthi for Bhopal’s permit counter</a>, <a href="/posts/cache-beyond-lru.html">reinforcement learning for cache eviction</a> and <a href="/posts/jansamadhan.html">designing civic-tech interfaces for JanSamadhan</a>.</p>
 </main>
 </div>
 </body>
